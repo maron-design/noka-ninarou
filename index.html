@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>農家になろう！</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: 明るい経営ゲーム、でも数字はちゃんと帳簿
+   IDEA 区画で区切った畑と、農家の月次の帳簿
+   PICTURE 空と丘の下に並ぶ土の区画。作物が芽から実りまで育つ
+   COLOUR 若葉の地、深緑の帯、土の茶、トマトの赤、日差しの黄
+   TYPE Zen Maru Gothic 900 / 500
+   LAYOUT PC: 左に畑、右に数字・グラフ・販路。スマホ: 畑→数字→操作、下に固定の営業ボタン */
+:root{color-scheme:light dark;--bg:light-dark(#eef5e1,#121b0e);--ink:light-dark(#1d2a14,#eef3e6);--sub:light-dark(#566648,#a9b89a);--card:light-dark(#ffffff,#1b2814);--line:light-dark(#d3e2bf,#2f4224);--leaf:light-dark(#2f7a34,#5fbb58);--deep:light-dark(#1f5a2a,#0b1508);--soil:light-dark(#8a5634,#6a4128);--soil2:light-dark(#6f4127,#4f2f1c);--costc:light-dark(#c9a27e,#9a7656);--grass:light-dark(#9fd16f,#2a4a1e);--hill:light-dark(#7fbf5a,#24411a);--sk1:light-dark(#8fd3f4,#18264a);--sk2:light-dark(#d8f1ff,#33466b);--sunc:light-dark(#ffc93c,#f1eecb);--tomato:#e8452c;--sun:#ffc93c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;padding-bottom:100px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--deep);color:#fff;padding:14px max(4vw,16px)}
+.top .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between}
+.top h1{margin:0;font-weight:900;font-size:clamp(26px,4vw,38px);line-height:1.05;letter-spacing:-.02em}
+.when{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}
+.pill{background:rgba(255,255,255,.15);border-radius:999px;padding:4px 12px;white-space:nowrap}
+.pill.sun{background:var(--sun);color:#3a2a00}
+</style>
+<header class="top"><div class="in"><h1>農家になろう！</h1><div class="when"><span class="pill" id="style">スタイル未選択</span><span class="pill" id="season">開業前</span><span class="pill sun" id="when">開業準備中</span></div></div></header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px);display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}}
+.col{display:grid;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.panel h2{margin:0 0 10px;font-size:19px;font-weight:900;line-height:1.2}
+.hint{color:var(--sub);font-size:13px;margin:6px 0 0}
+.farm{border-radius:22px;overflow:hidden;background:var(--grass);border:1px solid var(--line)}
+.sky{height:86px;display:block;width:100%}
+.plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;padding:12px 14px 16px}
+.plot{position:relative;border:0;border-radius:16px;padding:0;background-color:var(--soil);background-image:repeating-linear-gradient(180deg,transparent 0 14px,rgba(0,0,0,.13) 14px 18px);box-shadow:inset 0 -6px 0 var(--soil2),0 3px 0 rgba(0,0,0,.14);min-height:156px;display:flex;flex-direction:column;text-align:left;color:#fff;overflow:hidden;transition:transform .15s}
+.plot:hover{transform:translateY(-2px)}
+.plot svg{width:100%;height:92px;display:block;margin-top:8px}
+.plot .nm{padding:0 10px;font-weight:900;font-size:16px;line-height:1.2;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.plot .st{padding:2px 10px 0;font-size:13px;line-height:1.35}
+.plot .bar{margin:auto 10px 10px;height:6px;border-radius:3px;background:rgba(0,0,0,.3);overflow:hidden}
+.plot .bar i{display:block;height:100%;background:var(--sun)}
+.plot.house::before{content:"";position:absolute;left:5px;right:5px;top:5px;height:104px;border-radius:64px 64px 6px 6px;background:linear-gradient(90deg,rgba(255,255,255,.34),rgba(225,245,255,.12) 40%,rgba(255,255,255,.26));border:2px solid rgba(255,255,255,.8);pointer-events:none}
+.plot .tag{position:absolute;top:8px;right:8px;font-size:12px;font-weight:700;background:var(--sun);color:#3a2a00;border-radius:999px;padding:1px 8px}
+.plot .ht{position:absolute;top:8px;left:8px;font-size:12px;background:rgba(0,0,0,.4);border-radius:999px;padding:1px 8px}
+.plot.empty{background-color:light-dark(#9b6a47,#5c3a24)}
+.plots.compact{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.plots.compact .plot{min-height:126px}
+.plots.compact .plot svg{height:62px}
+.plots.compact .plot .nm{font-size:14px}
+.plots.compact .plot.house::before{height:76px}
+.plots.compact .plot .ht{display:none}
+.warn{margin:0 14px 14px;background:#fff3cd;color:#5a4300;border-radius:12px;padding:8px 12px;font-size:14px}
+.sample{margin:0 14px 12px;font-size:13px;color:light-dark(#2c4a1a,#cfe3bd)}
+</style>
+<main class="wrap">
+<section class="col">
+<div class="farm">
+<svg class="sky" viewBox="0 0 400 86" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sk1)"/><stop offset="1" style="stop-color:var(--sk2)"/></linearGradient></defs>
+<rect width="400" height="86" fill="url(#sk)"/>
+<circle cx="338" cy="26" r="26" style="fill:var(--sunc)" opacity=".25"/><circle cx="338" cy="26" r="15" style="fill:var(--sunc)"/>
+<path d="M0 70C60 40 120 44 180 62C240 40 320 36 400 60V86H0Z" style="fill:var(--hill)"/>
+<g transform="translate(64 47)"><path d="M0 24V9L13 0L26 9V24Z" fill="#c8452e"/><path d="M-2 10L13 -1L28 10" stroke="#7a2a1a" stroke-width="3" fill="none"/><rect x="9" y="13" width="8" height="11" fill="#fff3d6"/></g>
+<path d="M0 78C80 62 160 66 240 76C300 66 360 66 400 72V86H0Z" style="fill:var(--grass)"/>
+</svg>
+<div class="plots" id="plots"></div>
+<div id="warn"></div>
+<p class="sample">区画をタップして植え付け。単価・収量・経費はゲーム用に単純化した目安です。</p>
+</div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font-size:clamp(20px,3vw,25px);font-weight:900;line-height:1.2;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--sub)}
+.kpi.neg b{color:var(--tomato)}
+.kpi.big{grid-column:1/-1;background:var(--deep);color:#fff;border:0}
+.kpi.big span{color:#cfe3bd}.kpi.big b{font-size:clamp(28px,5vw,40px)}
+</style>
+<div class="kpis" id="kpis"></div>
+</section>
+
+<section class="col">
+<style>
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-bottom:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.fig{position:relative;min-height:210px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--card);stroke-width:3px}
+</style>
+<div class="panel"><h2 id="chartTitle">月ごとの収支</h2>
+<div class="legend"><span><i style="background:var(--leaf)"></i>売上</span><span><i style="background:var(--costc)"></i>経費</span><span><i style="background:var(--tomato);height:3px;vertical-align:3px"></i>所得（売上−経費）</span></div>
+<div class="fig"><svg id="chart" role="img" aria-label="月ごとの売上・経費・所得のグラフ"></svg></div></div>
+
+<style>
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .tx{flex:1}.row .tx b{display:block;font-size:16px;line-height:1.3}.row .tx small{display:block;color:var(--sub);font-size:13px;line-height:1.4}
+.sw{flex:none;width:58px;height:34px;border-radius:999px;border:0;background:light-dark(#cfd8c4,#3a4a30);position:relative}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw[aria-pressed=true]{background:var(--leaf)}.sw[aria-pressed=true]::after{left:28px}
+.sw.lock{opacity:.45}
+.sbtn{flex:none;min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;padding:0 12px;white-space:nowrap}
+.sbtn[disabled]{opacity:.45;cursor:not-allowed}
+.cnt{font-weight:900;min-width:2.4em;text-align:center;white-space:nowrap}
+.meter{height:10px;border-radius:5px;background:light-dark(#e4ecd8,#2a3a20);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--leaf)}
+.meter.over i{background:var(--tomato)}
+</style>
+<div class="panel"><h2>販路</h2><div id="chs"></div><p class="hint">高く売れる販路から順に売り、上限を超えた分と売れ残りはJA出荷（基準の価格）に回ります。</p></div>
+<div class="panel"><h2>経営</h2><div id="mgmt"></div></div>
+
+<style>
+.how ol{margin:0;padding-left:1.3em}.how li{margin:4px 0}
+.reset{margin-top:12px;background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;color:var(--sub)}
+</style>
+<div class="panel how"><h2>遊び方</h2><ol>
+<li>開業準備で、自己資金・借入・畑の広さ・ハウス・トラクター・軽トラを選ぶ。使いすぎると収穫前に資金が尽きる</li>
+<li>畑の区画をタップして、その月に植えられる作物を選ぶ</li>
+<li>「1か月 営業する」で月が進み、収穫・販売・経費が計算される</li>
+<li>直売所やマルシェ、ネット通販は高く売れるけれど量に上限がある。常連さんとSNSのフォロワーを育てよう</li>
+<li>人手が足りないと収穫量が落ちる。パートやトラクターで人手を増やすか、管理機・ハーベスターなどの機械で作業そのものを減らす</li>
+<li>売上の入金は販路で時期が違う。JA出荷は2か月後（規格外品15%は出荷できない）、直売所・飲食店・通販は翌月、マルシェと収穫体験はその場で現金</li>
+<li>毎月の生活費（開業準備で8〜30万円から選び、開業後も変えられる）が手元資金から出ていく。新規就農者向けの経営開始資金（年165万円）と、無利子の青年等就農資金が使える</li>
+<li>2月で1年を締めて、3月に所得税・住民税を払う。同じ科の野菜を続けて植えると連作障害で収量が落ちる</li>
+<li>植えるときに元肥（化成肥料・堆肥＋有機肥料・減肥）を選ぶ。なす・きゅうり・ピーマン・トマト・いちごは、収穫期に追肥しないと収量が落ちていく</li>
+<li>作物を収穫するたびに区画の地力が少し落ちる。緑肥（ソルゴー・クロタラリア・エンバク・ヘアリーベッチ）を植えて鋤き込むと、地力が回復して連作障害もリセットされる</li>
+<li>売上を伸ばして黒字を続けると「地域の信用」が上がり、借りられる畑の上限が増える</li>
+<li>手元資金が −300万円を下回ると資金ショートで終了。5年間経営して、ゴールは5年目の農業所得（売上−経費）。400万円で「一人前の農家」、600万円以上で「地域を代表する農家」</li>
+</ol><button class="reset" data-act="reset" id="resetBtn">はじめからやり直す</button></div>
+</section>
+</main>
+
+<style>
+.act{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom,0px))}
+.act .in{max-width:1240px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.go{flex:1;min-height:56px;border:0;border-radius:16px;background:var(--tomato);color:#fff;font-weight:900;font-size:19px;box-shadow:0 4px 0 #a92b18}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #a92b18}
+.cash span{display:block;font-size:12px;color:var(--sub)}.cash b{font-size:21px;font-weight:900;white-space:nowrap}
+.cash.neg b{color:var(--tomato)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw}
+.toast.on{opacity:1}
+</style>
+<div class="act"><div class="in"><div class="cash" id="cashBox"><span>手元資金</span><b id="cash">—</b></div><button class="go" id="go" data-act="go">開業プランを選ぶ</button></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.sheet{position:fixed;inset:0;display:none;z-index:20}
+.sheet.on{display:block}
+.sheet .bg{position:absolute;inset:0;background:rgba(10,20,5,.55)}
+.box{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));animation:fade .2s ease-out}
+@media(min-width:700px){.box{bottom:auto;top:6vh;border-radius:22px}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.box h3{margin:0 0 6px;font-size:23px;font-weight:900;line-height:1.2;letter-spacing:-.01em}
+.box p{margin:6px 0}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:transparent;border-radius:14px;padding:8px 10px;margin-top:8px;min-height:64px}
+.opt:hover{border-color:var(--leaf)}
+.opt svg{width:54px;height:54px;flex:none;background:var(--soil);border-radius:10px}
+.opt[disabled]{opacity:.42;cursor:not-allowed}
+.opt b{display:block;font-size:16px;line-height:1.3}.opt small{display:block;color:var(--sub);font-size:13px;line-height:1.45}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:48px;border-radius:14px;border:0;background:var(--leaf);color:#fff;font-weight:900;padding:0 18px;font-size:16px;flex:1}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.rows{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+.rows td{padding:5px 0;border-bottom:1px solid var(--line)}.rows td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rows tr.hd td{font-weight:900;padding-top:12px;color:var(--sub);font-size:13px}
+.rows tr.sum td{font-weight:900}
+.rows tr.tot td{font-weight:900;font-size:18px;border-bottom:0}
+.ev{border-radius:14px;padding:10px 12px;margin:10px 0;font-weight:700;line-height:1.5}
+.ev.bad{background:#fde3dd;color:#7a1a0c}.ev.good{background:#e1f4d4;color:#1f5a2a}.ev.info{background:#fff3cd;color:#5a4300}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sg{min-height:44px;flex:1 1 0;border:1px solid var(--line);border-radius:12px;background:transparent;font-weight:700;padding:0 8px}
+.sg.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+input[type=range]{width:100%;height:32px;accent-color:var(--leaf);margin-top:6px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row .cnt{flex:none}
+.two{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;background:var(--sun);color:#3a2a00;border-radius:999px;padding:0 8px;vertical-align:2px}
+.an{margin:4px 0 8px;padding-left:1.2em}.an li{margin:4px 0;line-height:1.55}
+.yr{border-top:1px solid var(--line);padding:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:light-dark(#e6f2d9,#26391c);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:700}
+.chip small{font-weight:500;color:var(--sub);font-size:13px}
+.chip.gm{background:light-dark(#f3ead8,#3a3020)}
+.title{font-size:clamp(30px,8vw,44px);font-weight:900;line-height:1.1;color:var(--leaf);margin:8px 0}
+textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+</style>
+<div class="sheet" id="sheet"><div class="bg" data-act="close"></div><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const CROPS=[
+{id:'satoimo',nm:'里芋',plant:[3,4,5],grow:6,harv:3,kg:1800,pr:330,cost:32,lab:1},
+{id:'edamame',nm:'枝豆',plant:[4,5,6,7],grow:2,harv:1,kg:550,pr:600,cost:17,lab:1.5},
+{id:'corn',nm:'とうもろこし',plant:[3,4,5,6,7],grow:3,harv:1,kg:1200,pr:230,cost:14,lab:1,late:{m:[6,7],y:.85}},
+{id:'jaga',nm:'じゃがいも',plant:[2,3,8,9],grow:3,harv:1,kg:3000,pr:150,cost:21,lab:1},
+{id:'satsuma',nm:'さつまいも',plant:[5,6],grow:4,harv:1,kg:2300,pr:200,cost:27,lab:1},
+{id:'tamanegi',nm:'玉ねぎ',plant:[11],grow:6,harv:1,kg:4800,pr:95,cost:25,lab:1.5},
+{id:'negi',nm:'ねぎ',plant:[4,5],grow:6,harv:3,kg:2800,pr:260,cost:42,lab:1.5},
+{id:'carrot',nm:'にんじん（春まき・夏まき）',plant:[3,4,7,8],grow:3,harv:2,kg:4500,pr:120,cost:34,lab:1},
+{id:'daikon',nm:'大根',plant:[3,4,8,9],grow:2,harv:2,kg:7000,pr:70,cost:27,lab:1},
+{id:'cabbage',nm:'キャベツ',plant:[2,3,7,8,9],grow:2,harv:2,kg:5000,pr:72,cost:24,lab:1},
+{id:'broccoli',nm:'ブロッコリー',plant:[2,3,7,8,9],grow:3,harv:1,kg:1200,pr:240,cost:18,lab:1},
+{id:'lettuce',nm:'レタス',plant:[3,4,8,9],grow:2,harv:1,kg:3900,pr:110,cost:25,lab:1},
+{id:'spinach',nm:'ほうれん草',plant:[2,3,9,10,11],grow:1,harv:1,kg:1200,pr:400,cost:21,lab:2},
+{id:'komatsuna',nm:'小松菜',plant:[3,4,5,6,7,8,9,10],grow:1,harv:1,kg:1500,pr:250,cost:17,lab:2},
+{id:'kabocha',nm:'かぼちゃ',plant:[4,5,7,8],grow:3,harv:1,kg:1800,pr:220,cost:20,lab:1,late:{m:[7,8],y:.6}},
+{id:'nasu',nm:'なす',plant:[4,5],grow:2,harv:4,kg:6000,pr:230,cost:77,lab:3},
+{id:'kyuri',nm:'きゅうり',plant:[4,5,6,7,8],grow:1,harv:3,kg:6000,pr:200,cost:70,lab:3,late:{m:[7,8],y:.7}},
+{id:'piman',nm:'ピーマン',plant:[5],grow:2,harv:4,kg:4500,pr:330,cost:70,lab:2},
+{id:'tomato',nm:'トマト',house:1,plant:[2,3,8],grow:2,harv:4,kg:8000,pr:260,cost:140,lab:3},
+{id:'ichigo',nm:'いちご',house:1,plant:[9],grow:2,harv:6,kg:5000,pr:1100,cost:350,lab:4},
+{id:'melon',nm:'メロン',house:1,plant:[3,4,7],grow:3,harv:1,kg:2500,pr:600,cost:84,lab:2,late:{m:[7],y:.8}},
+{id:'herb',nm:'ハーブ（バジル）',house:1,plant:[4,5,6,7],grow:1,harv:4,kg:1000,pr:1400,cost:63,lab:3},
+{id:'baby',nm:'ベビーリーフ',house:1,plant:[1,2,3,4,5,6,7,8,9,10,11,12],grow:1,harv:1,kg:250,pr:1200,cost:11,lab:2},
+{id:'sorghum',nm:'ソルゴー',gm:1,plant:[5,6,7,8],grow:2,harv:0,kg:0,pr:0,cost:1.5,lab:0,boost:.15,eff:'地力を大きく回復（次の作物の収量+15%）。夏の定番緑肥'},
+{id:'crotalaria',nm:'クロタラリア',gm:1,plant:[6,7,8],grow:2,harv:0,kg:0,pr:0,cost:2,lab:0,boost:.1,eff:'センチュウを減らす。地力回復（+10%）'},
+{id:'oat',nm:'エンバク',gm:1,plant:[3,4,9,10],grow:2,harv:0,kg:0,pr:0,cost:1.5,lab:0,boost:.1,eff:'春と秋にまける。地力回復（+10%）'},
+{id:'vetch',nm:'ヘアリーベッチ',gm:1,plant:[9,10,11],grow:5,harv:0,kg:0,pr:0,cost:2,lab:0,boost:.15,vetch:1,eff:'マメ科で窒素を固定。地力回復（+15%）と、次の作物の肥料代3割引'}];
+const CM=Object.fromEntries(CROPS.map(c=>[c.id,c]));
+const STYLES=[
+{id:'kanko',nm:'慣行農業',icon:'cabbage',d:'JA出荷が中心の王道スタイル。収量が10%多く、JAでの価格も少し高い。',yld:1.1,ja:1.05},
+{id:'yuki',nm:'有機農業',icon:'komatsuna',d:'農薬と化学肥料を使わない。収量−20%・種苗と肥料+20%だが、直販では1.4倍の値がつき、常連さんもつきやすい。長雨や病気に弱い。',yld:.8,cst:1.2,dir:1.4,fanX:1.5,dis:1.6},
+{id:'tahin',nm:'少量多品目',icon:'nasu',d:'いろいろ作って直売所とマルシェで売る。直売所とマルシェの上限が1.5倍。3品目以上を同時に育てると常連さんが増える。JA価格は1割安い。',ja:.9,chCap:1.5,variety:1},
+{id:'brand',nm:'SNSブランド農家',icon:'ichigo',d:'発信で勝負。SNS発信に人手がいらず、フォロワーの伸びが2倍。ネット通販はフォロワー300人で解禁、JAの約2.3倍で売れる。',folX:2,snsLab:0,netAt:300,netMu:2.3},
+{id:'taiken',nm:'体験農園型',icon:'satoimo',d:'収穫体験を開いて体験料をもらう。収穫中の区画があれば毎月体験料が入り、常連さんがどんどん増える。',taiken:1},
+{id:'kibo',nm:'大規模・効率型',icon:'corn',d:'機械で広く作る。トラクターの人手が+4、農地を借りる費用は半額、広げられる上限も+4区画。直販の価格は1割低い。',trc:4,rentX:.5,extra:4,dir:.9}];
+const DEF={yld:1,ja:1,cst:1,dir:1,fanX:1,folX:1,dis:1,chCap:1,snsLab:1,netAt:500,netMu:2,trc:2,rentX:1,extra:0};
+const REGIONS=[
+{id:'kanto',nm:'関東の近郊農村（埼玉・所沢）',sh:'所沢',icon:'satoimo',d:'首都圏に近い畑作地帯。里芋・にんじん・ほうれん草などの露地野菜が得意で、直売所も多い標準的な条件。',cr:{}},
+{id:'city',nm:'都市農業（東京）',sh:'東京',icon:'komatsuna',d:'住宅地の中の畑。広げられるのは10区画まで、地代も約3倍。そのかわり直売・マルシェ・収穫体験は高く売れて、お客さんも集まりやすい。',max:10,rent:3,ch:1.6,dir:1.15,fans:1.5,taiken:1.5,cr:{komatsuna:{p:1.1},spinach:{p:1.1},baby:{p:1.1}}},
+{id:'hokkaido',nm:'北海道（十勝）',sh:'十勝',icon:'jaga',d:'広くて安い畑。大型トラクターやポテトハーベスターなど北海道ならではの大型機械をそろえるほど、少ない人数で広く回せる。じゃがいも・玉ねぎ・かぼちゃ・とうもろこしがよく取れて、夏のメロンも高く売れる。11〜3月は露地で作れず、ハウスの暖房費は2倍。近くにお客さんが少なく直販は弱め。',rent:.5,maxPlus:8,ch:.6,heat:2,taiken:.6,winter:[11,12,1,2,3],ev:{typhoon:.3,frost:.5},
+ cr:{satoimo:{no:1},satsuma:{no:1},crotalaria:{no:1},vetch:{no:1},negi:{plant:[5],grow:4,harv:2},jaga:{plant:[4,5],grow:3,harv:1,y:1.5,p:.9},tamanegi:{plant:[4,5],grow:4,harv:1,y:1.3},kabocha:{plant:[5,6],y:1.3,p:1.1},corn:{plant:[5,6],y:1.2},edamame:{plant:[5,6]},carrot:{plant:[4,5,6,7],y:1.1},daikon:{plant:[4,5,6,7,8],y:1.1},cabbage:{plant:[4,5,6,7],y:1.1},broccoli:{plant:[4,5,6,7],y:1.1},lettuce:{plant:[4,5,6,7,8]},spinach:{plant:[4,5,8,9]},komatsuna:{plant:[4,5,6,7,8,9]},nasu:{plant:[6],y:.8},kyuri:{plant:[6],y:.9},piman:{plant:[6],y:.85},tomato:{plant:[4,5]},ichigo:{plant:[5],grow:2,harv:4,p:1.2},melon:{plant:[4,5],p:1.25},herb:{plant:[5,6]},baby:{plant:[3,4,5,6,7,8,9,10]},oat:{plant:[4,5,8]},sorghum:{plant:[6,7]}}},
+{id:'kyushu',nm:'九州（鹿児島）',sh:'鹿児島',icon:'satsuma',d:'暖かく、冬も露地で野菜が作れる。春の新じゃが・さつまいも・里芋が得意で、ハウスの暖房費は半分。そのかわり台風がよく来る。',rent:.7,ch:.8,heat:.5,ev:{typhoon:1.8,heat:1.2,frost:.3},
+ cr:{jaga:{plant:[12,1,2,9],p:1.15},satsuma:{y:1.1,p:1.1},satoimo:{plant:[3,4],y:1.05,p:1.1},tamanegi:{plant:[11,12]},cabbage:{plant:[8,9,10,11,12]},daikon:{plant:[9,10,11,12]},broccoli:{plant:[8,9,10,11]},lettuce:{plant:[9,10,11,12,1]},spinach:{plant:[9,10,11,12,1]},komatsuna:{plant:[1,2,3,4,5,6,7,8,9,10,11,12]},carrot:{plant:[2,3,8,9,10]},kabocha:{plant:[2,3,8]},ichigo:{p:.95}}}];
+let pickRegion='kanko'.replace('kanko','kanto');
+const REG=()=>REGIONS.find(r=>r.id===((S&&S.region)||pickRegion))||REGIONS[0];
+const BASE=JSON.parse(JSON.stringify(CROPS));
+const applyRegion=rid=>{const R=REGIONS.find(r=>r.id===rid)||REGIONS[0];CROPS.forEach((c,i)=>{for(const k of Object.keys(c))if(!(k in BASE[i]))delete c[k];Object.assign(c,JSON.parse(JSON.stringify(BASE[i])));const o=R.cr[c.id]||{};if(o.no)c.no=1;if(o.plant)c.plant=o.plant;if(o.grow)c.grow=o.grow;if(o.harv)c.harv=o.harv;if(o.y)c.kg=Math.round(c.kg*o.y);if(o.p)c.pr=Math.round(c.pr*o.p);if(R.winter&&!c.house)c.plant=c.plant.filter(m=>!R.winter.includes(m));if(!c.plant.length)c.no=1})};
+const ST=()=>{const o={...DEF,...(STYLES.find(s=>s.id===S.style)||{})},R=REG();o.chCap*=R.ch||1;o.dir*=R.dir||1;o.ja*=R.ja||1;o.fanX*=R.fans||1;o.rentX*=R.rent||1;return o};
+const PRESETS=[
+{id:'A',nm:'小さく堅実に',icon:'satoimo',c:{own:300,plots:4,houses:0,tractor:1,truck:1,parts:0,loan:200,living:15}},
+{id:'B',nm:'ハウスで勝負',icon:'ichigo',c:{own:300,plots:3,houses:1,tractor:0,truck:1,parts:0,loan:400,living:15}},
+{id:'C',nm:'広く大胆に',icon:'corn',c:{own:300,plots:8,houses:0,tractor:1,truck:1,parts:1,loan:500,living:15}}];
+const TRC=[{nm:'なし',p:0},{nm:'中古',p:150},{nm:'新品',p:400}],TRK=[{nm:'なし',p:0},{nm:'中古',p:50},{nm:'新品',p:120}];
+const PREP=30,HOUSE=650,HATTEN=375;
+const hattenLeft=()=>S.t<36?Math.max(0,HATTEN-(S.hatten||0)):0;
+const payElig=price=>{const s=Math.round(Math.min(price*.75,hattenLeft())*10)/10;S.hatten=(S.hatten||0)+s;return[price-s,s]};
+let cfg={...PRESETS[0].c};
+const initCost=(c,sid)=>{const rx=((STYLES.find(s=>s.id===sid)||{}).rentX||1)*(REG().rent||1);return{land:c.plots*10*rx,trc:TRC[c.tractor].p,trk:TRK[c.truck].p,house:c.houses*HOUSE,prep:PREP,sub:-Math.min(HATTEN,.75*(c.houses*HOUSE+TRC[c.tractor].p))}};
+const CH=[
+{k:'choku',nm:'直売所',mu:()=>1.3*ST().dir,d:()=>`JAの約${f1(1.3*ST().dir)}倍。手数料込み`,cap:()=>Math.min(40,25+S.fans*.1)*ST().chCap,lock:()=>!S.truck},
+{k:'marche',nm:'マルシェ',mu:()=>1.8*ST().dir,d:()=>`約${f1(1.8*ST().dir)}倍。出店料 月2万円・人手1。常連さんが増える`,cap:()=>Math.min(15,8+S.fans*.15)*ST().chCap,lock:()=>!S.truck},
+{k:'rest',nm:'飲食店に直販',mu:()=>1.6*ST().dir,d:()=>`約${f1(1.6*ST().dir)}倍。常連さん60人か、お店からの声かけで解禁`,cap:()=>Math.min(40,15+S.fans*.1)*(REG().ch||1),lock:()=>!S.restU||!S.truck},
+{k:'net',nm:'ネット通販',mu:()=>ST().netMu*ST().dir,d:()=>`約${f1(ST().netMu*ST().dir)}倍（送料・資材15%）。フォロワー${ST().netAt}人で解禁`,cap:()=>Math.min(50,S.fol*.04),lock:()=>!S.netU}];
+const lockTxt=c=>c.k!=='net'&&!S.truck?'（軽トラが必要）':'（未解禁）';
+const ORDER=['marche','net','rest','choku'];
+const LAG={'JA出荷':2,'直売所':1,'飲食店に直販':1,'ネット通販':1,'マルシェ':0,'収穫体験料':0};
+const FAM={satoimo:['サトイモ科',.7],nasu:['ナス科',.8],tomato:['ナス科',.8],piman:['ナス科',.8],jaga:['ナス科',.8],kyuri:['ウリ科',.8],kabocha:['ウリ科',.8],melon:['ウリ科',.8],cabbage:['アブラナ科',.8],broccoli:['アブラナ科',.8],daikon:['アブラナ科',.8],komatsuna:['アブラナ科',.8],edamame:['マメ科',.8]};
+const LIVING=15,GRANT=82.5,LOANMAX=1000;
+const arSum=()=>S.ar.reduce((a,x)=>a+x.amt,0);
+const itax=x=>x<=195?x*.05:x<=330?x*.1-9.75:x<=695?x*.2-42.75:x<=900?x*.23-63.6:x<=1800?x*.33-153.6:x*.4-279.6;
+const MONTHS=60,YEARS=5;
+const LV=[0,25,60,120,200,300,450,650],EX=[2,4,7,10,14,18,23,28];
+const KEY='noka-tsukurou-v4';
+let S,pickStyle='kanko';
+const fresh=(c,sid)=>{const ic=initCost(c,sid),cash=c.own+c.loan-sum(ic);return{v:4,started:true,style:sid,own:c.own,hatten:-ic.sub,living:c.living??LIVING,init:sum(ic),t:0,cash,base:c.plots,trust:0,ar:[],loan:c.loan,loanIn:0,taxDue:0,grantStop:false,mStart:cash,plots:Array.from({length:c.plots},(_,k)=>({h:k<c.houses?1:0,c:null,a:0,d:1,last:null})),tractor:c.tractor,truck:c.truck,parts:c.parts,ch:{choku:true,marche:false,rest:false,net:false,taiken:false},sns:false,fol:30,fans:0,restU:false,netU:false,hist:[],years:[],pend:0,inv:0,subsidy:false,over:false}};
+const mon=t=>(2+t)%12+1, yr=t=>Math.floor(t/12)+1;
+const season=m=>m>=3&&m<=5?'春':m>=6&&m<=8?'夏':m>=9&&m<=11?'秋':'冬';
+const f1=v=>((Math.abs(v)<10?Math.round(v*10)/10:Math.round(v))||0).toLocaleString('ja-JP');
+const yen=v=>f1(v)+'万円';
+const ha=n=>(n/10).toFixed(1)+'ha';
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const lvl=()=>{let l=0;LV.forEach((v,i)=>{if(S.trust>=v)l=i});return l};
+const maxPlots=()=>Math.min(REG().max||40,S.base+EX[lvl()]+ST().extra+(REG().maxPlus||0));
+const cap=()=>3+(S.tractor?ST().trc+(S.tractor===2?1:0):0)+S.parts*2;
+const MACH=[
+{k:'kanri',nm:'管理機',p:30,d:'耕うん・畝立てが楽に。露地の作物の人手−20%'},
+{k:'harv',nm:'根菜ハーベスター',p:120,d:'里芋・じゃがいも・さつまいも・にんじん・大根・玉ねぎの人手−50%'},
+{k:'chosei',nm:'洗浄・調製機',p:60,d:'洗い・袋詰めが速くなる。収穫中の区画の人手−30%'},
+{k:'kansui',nm:'自動かん水・換気',p:50,d:'ハウスの水やりと温度管理を自動に。ハウスの作物の人手−40%'},
+{k:'funmu',nm:'動力噴霧器',p:20,d:'防除がすばやくできる。長雨の病気被害が半分に'},
+{k:'bigtr',nm:'大型トラクター（中古・100馬力級）',p:400,m:3,reg:'hokkaido',d:'広い畑を一気に耕して植え付ける。露地の作物の人手−35%'},
+{k:'potato',nm:'ポテトハーベスター',p:300,m:1,reg:'hokkaido',d:'じゃがいもを掘り取りながら選別。じゃがいもの人手−60%'},
+{k:'onion',nm:'玉ねぎの移植機・収穫機',p:250,m:1,reg:'hokkaido',d:'苗の植え付けと掘り取りを機械で。玉ねぎの人手−60%'},
+{k:'boom',nm:'ブームスプレーヤー',p:200,m:1,reg:'hokkaido',d:'広い畑を短時間で防除。露地の作物の人手−10%、長雨・冷夏の被害が半分に'}];
+const machList=()=>MACH.filter(x=>!x.reg||x.reg===REG().id);
+const ROOT=['satoimo','jaga','satsuma','carrot','daikon','tamanegi'];
+const M_=()=>S.mach||(S.mach={});
+const labOf=p=>{if(!p.c)return 0;const c=CM[p.c],M=M_();let l=c.lab;if(!p.h)l*=REG().labOut||1;if(!p.h&&M.kanri)l*=.8;if(!p.h&&M.bigtr)l*=.65;if(!p.h&&M.boom)l*=.9;if(M.potato&&c.id==='jaga')l*=.4;if(M.onion&&c.id==='tamanegi')l*=.4;if(M.harv&&ROOT.includes(c.id))l*=.5;if(M.chosei&&p.a>=c.grow&&!c.gm)l*=.7;if(p.h&&M.kansui)l*=.6;return l};
+const load=()=>{const st=ST();return S.plots.reduce((s,p)=>s+labOf(p),0)+(S.ch.marche?1:0)+(S.sns?st.snsLab:0)+(st.taiken&&S.ch.taiken?1:0)};
+const seedCost=c=>Math.round(c.cost*ST().cst*10)/10;
+const FERT={k:{nm:'化成肥料',s:'化成',d:'安くて収量もしっかり。使い続けると地力が早めに落ちる（収穫後−6%）',y:1,soil:-.06},c:{nm:'堆肥＋有機肥料',s:'堆肥・有機',d:'堆肥代 1区画6万円。地力が上がり（収穫後+2%）、収穫期は常連さんが増える',y:1,soil:.02,add:6},l:{nm:'少なめ（減肥）',s:'減肥',d:'肥料代を4割カット。収量は1割減、地力も落ちる（収穫後−5%）',y:.9,soil:-.05,mul:.6}};
+const TD=['nasu','kyuri','piman','tomato','ichigo'];
+const needTD=p=>p.c&&TD.includes(p.c)&&!p.td&&p.a>=CM[p.c].grow-1;
+const tdCost=()=>Math.round(2*ST().cst*10)/10;
+const fertCost=(c,p,f)=>{const b=seedCost(c)*(p.vetch?.7:1),F=FERT[f];return Math.round((b*(F.mul||1)+(F.add||0)*ST().cst)*10)/10};
+const curFert=()=>{let f=S.fert||(S.style==='yuki'?'c':'k');if(S.style==='yuki'&&f==='k')f='c';return f};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const loadLS=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&x.v===4?x:null}catch(e){return null}};
+let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)};
+
+/* sprites */
+const SH='<ellipse cx="32" cy="58" rx="20" ry="4" fill="rgba(0,0,0,.25)"/>';
+const sprout=s=>`${SH}<g transform="translate(32 58) scale(${s.toFixed(2)})"><path d="M0 0V-20" stroke="#3d8b37" stroke-width="3" stroke-linecap="round"/><path d="M0-14C-12-24-20-15-17-8C-10-7-4-9 0-14Z" fill="#6cc04f"/><path d="M0-18C12-29 21-19 17-12C10-11 4-13 0-18Z" fill="#4aa23b"/></g>`;
+const berry=(x,y)=>`<path d="M${x-7} ${y}C${x-8} ${y+8} ${x-2} ${y+13} ${x} ${y+14}C${x+2} ${y+13} ${x+8} ${y+8} ${x+7} ${y}Z" fill="#e3263a"/><path d="M${x-6} ${y}L${x} ${y-4}L${x+6} ${y}Z" fill="#3f9a45"/><g fill="#ffe08a"><circle cx="${x-3}" cy="${y+4}" r=".9"/><circle cx="${x+3}" cy="${y+5}" r=".9"/><circle cx="${x}" cy="${y+9}" r=".9"/></g>`;
+let bl='';for(let i=0,s=7;i<14;i++){s=s*16807%2147483647;const x=10+(s%44),y=34+((s>>4)%20),r=(s>>8)%60-30;bl+=`<ellipse cx="${x}" cy="${y}" rx="4" ry="8" fill="${i%3?'#4fae47':'#a4324e'}" transform="rotate(${r} ${x} ${y})"/>`}
+const SP={
+satoimo:`<path d="M24 58V30M40 58V24" stroke="#5c8f3c" stroke-width="3"/><path d="M24 30C10 34 2 22 8 14C14 8 22 14 24 18C26 12 34 10 38 16C42 24 34 30 24 30Z" fill="#3b9848"/><path d="M40 24C54 28 62 16 56 8C50 2 42 8 40 12C38 6 30 4 26 10C22 18 30 24 40 24Z" fill="#2f8540"/><path d="M24 30L15 18M40 24L49 12" stroke="#9bd896" stroke-width="1.5"/><circle cx="27" cy="58" r="5" fill="#8a5a3a"/><circle cx="37" cy="59" r="4" fill="#a8774f"/>`,
+edamame:`<path d="M32 58V30" stroke="#4d8a35" stroke-width="3"/><circle cx="21" cy="33" r="12" fill="#58a83f"/><circle cx="43" cy="31" r="13" fill="#4b9a37"/><circle cx="32" cy="21" r="12" fill="#66b84a"/><rect x="17" y="38" width="9" height="18" rx="4.5" fill="#b4e07a" transform="rotate(-15 22 47)"/><rect x="37" y="38" width="9" height="18" rx="4.5" fill="#c3e98c" transform="rotate(12 41 47)"/>`,
+corn:`<path d="M32 58V6" stroke="#4f8f36" stroke-width="4"/><path d="M32 42C20 34 12 38 6 47C16 42 24 42 32 46ZM32 32C44 24 52 26 58 32C48 30 40 32 32 36Z" fill="#5fae45"/><ellipse cx="40" cy="23" rx="6" ry="13" fill="#f6c937" transform="rotate(18 40 23)"/><path d="M35 35C29 27 31 15 39 11C37 19 39 29 43 34Z" fill="#7bc25a"/><path d="M43 10l3-6M45 11l6-4" stroke="#c9a15a" stroke-width="1.5"/>`,
+jaga:`${SH}<g fill="#4e9d3e"><circle cx="20" cy="30" r="11"/><circle cx="44" cy="30" r="11"/><circle cx="32" cy="22" r="12"/></g><g fill="#6cbb4f"><circle cx="26" cy="26" r="6"/><circle cx="40" cy="24" r="5"/></g><g fill="#c99a5b"><ellipse cx="22" cy="54" rx="7" ry="5"/><ellipse cx="38" cy="56" rx="8" ry="5"/></g><g fill="#a77a43"><circle cx="20" cy="53" r="1"/><circle cx="40" cy="55" r="1"/></g>`,
+satsuma:`${SH}<g fill="#4c9a43"><path d="M14 30C6 24 12 12 20 18C24 12 32 18 26 26Z"/><path d="M40 26C34 18 44 10 50 18C56 14 62 24 52 30Z"/><path d="M28 20C24 10 36 6 38 14C42 8 48 16 40 22Z"/></g><path d="M20 30C26 40 38 40 44 30" stroke="#4d7a3a" stroke-width="2.5" fill="none"/><g fill="#a83a5a"><ellipse cx="24" cy="54" rx="10" ry="5" transform="rotate(-10 24 54)"/><ellipse cx="42" cy="56" rx="9" ry="4.5" transform="rotate(12 42 56)"/></g>`,
+tamanegi:`${SH}<path d="M26 44L20 10M32 44V6M38 44L46 12" stroke="#4fa24a" stroke-width="4" stroke-linecap="round"/><path d="M32 60C20 60 18 50 22 44C26 40 38 40 42 44C46 50 44 60 32 60Z" fill="#d9a35b"/><path d="M28 44C27 50 28 56 30 59M36 44C37 50 36 56 34 59" stroke="#b9813f" stroke-width="1.2" fill="none"/>`,
+negi:`${SH}<g stroke-linecap="round"><path d="M20 58V22M28 58V12M36 58V16M44 58V24" stroke="#f2f1e6" stroke-width="6"/><path d="M20 34V22M28 30V12M36 30V16M44 36V24" stroke="#3f9a45" stroke-width="6"/></g>`,
+carrot:`<path d="M24 50L32 64L40 50Z" fill="#f08a24"/><path d="M32 50C30 36 22 26 16 22M32 50V12M32 50C34 36 42 26 48 22" stroke="#3f9a3c" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#5fb84a"><circle cx="16" cy="22" r="5"/><circle cx="32" cy="12" r="5"/><circle cx="48" cy="22" r="5"/><circle cx="24" cy="31" r="4"/><circle cx="40" cy="31" r="4"/></g>`,
+daikon:`${SH}<path d="M24 34C24 52 30 62 32 63C34 62 40 52 40 34Z" fill="#f4f1e8"/><path d="M24 34h16v8H24Z" fill="#cfe6b0"/><g fill="#4aa34a"><ellipse cx="20" cy="22" rx="6" ry="14" transform="rotate(-30 20 22)"/><ellipse cx="44" cy="22" rx="6" ry="14" transform="rotate(30 44 22)"/><ellipse cx="32" cy="16" rx="6" ry="15"/></g>`,
+cabbage:`${SH}<path d="M12 46C6 34 14 22 24 24M52 46C58 34 50 22 40 24" stroke="#4f9a3a" stroke-width="4" fill="none"/><circle cx="32" cy="40" r="19" fill="#7cc35e"/><circle cx="33" cy="40" r="13" fill="#b8e391"/><circle cx="34" cy="39" r="6" fill="#dcf3c4"/>`,
+broccoli:`${SH}<path d="M28 58L30 36M36 58L34 36" stroke="#8fbf6a" stroke-width="4"/><g fill="#2f7a3a"><circle cx="22" cy="30" r="9"/><circle cx="42" cy="30" r="9"/><circle cx="32" cy="22" r="11"/><circle cx="32" cy="34" r="8"/></g><g fill="#4c9a4f"><circle cx="28" cy="20" r="3"/><circle cx="40" cy="26" r="3"/><circle cx="20" cy="28" r="2.5"/></g>`,
+lettuce:`${SH}<circle cx="32" cy="42" r="18" fill="#8fd16a"/><circle cx="32" cy="42" r="12" fill="#b8e68e"/><path d="M14 40C18 32 22 38 24 32C26 38 30 30 32 34C34 30 38 38 40 32C42 38 46 32 50 40" stroke="#5fae45" stroke-width="2.5" fill="none"/><circle cx="32" cy="42" r="5" fill="#ddf5c4"/>`,
+spinach:`${SH}<g fill="#2f8a3e"><ellipse cx="20" cy="40" rx="6" ry="15" transform="rotate(-35 20 40)"/><ellipse cx="44" cy="40" rx="6" ry="15" transform="rotate(35 44 40)"/><ellipse cx="32" cy="33" rx="6" ry="18"/></g><g fill="#46a852"><ellipse cx="25" cy="44" rx="5" ry="12" transform="rotate(-15 25 44)"/><ellipse cx="39" cy="44" rx="5" ry="12" transform="rotate(15 39 44)"/></g><path d="M28 57h8" stroke="#c0396b" stroke-width="4"/>`,
+komatsuna:`${SH}<g fill="#2e7d3a"><path d="M26 58C22 44 14 34 18 22C22 14 30 24 28 40Z"/><path d="M38 58C42 44 50 34 46 22C42 14 34 24 36 40Z"/><path d="M32 58C30 42 26 26 32 12C38 26 34 42 32 58Z"/></g><path d="M26 56L22 30M38 56L42 30M32 56V20" stroke="#a6d68a" stroke-width="1.6"/>`,
+kabocha:`${SH}<ellipse cx="44" cy="26" rx="14" ry="10" fill="#4f9a3e"/><path d="M30 34C34 28 40 30 44 26" stroke="#5c8f3c" stroke-width="3" fill="none"/><ellipse cx="30" cy="46" rx="18" ry="13" fill="#2f5a2c"/><path d="M22 36C18 44 18 52 22 58M30 33V59M38 36C42 44 42 52 38 58" stroke="#467a3f" stroke-width="2" fill="none"/><path d="M30 33l2-5" stroke="#8a6a3a" stroke-width="3"/>`,
+nasu:`${SH}<path d="M32 58V14" stroke="#4d7a3a" stroke-width="3"/><g fill="#4f9a3e"><ellipse cx="20" cy="20" rx="10" ry="6" transform="rotate(-20 20 20)"/><ellipse cx="44" cy="16" rx="10" ry="6" transform="rotate(20 44 16)"/></g><g fill="#5b2a6e"><ellipse cx="22" cy="40" rx="6" ry="12" transform="rotate(12 22 40)"/><ellipse cx="42" cy="36" rx="6" ry="12" transform="rotate(-12 42 36)"/></g><g fill="#3d6b2f"><path d="M18 28h9l-4 5Z"/><path d="M38 24h9l-4 5Z"/></g><g fill="#fff" opacity=".35"><ellipse cx="20" cy="38" rx="1.5" ry="5"/><ellipse cx="40" cy="34" rx="1.5" ry="5"/></g>`,
+kyuri:`<path d="M16 58V6M48 58V6M16 14H48M16 30H48" stroke="#b78a52" stroke-width="2"/><path d="M20 58C26 44 18 32 28 22C34 16 40 18 44 10" stroke="#3f8a35" stroke-width="2.5" fill="none"/><g fill="#56a845"><ellipse cx="24" cy="28" rx="8" ry="6"/><ellipse cx="40" cy="20" rx="8" ry="6"/><ellipse cx="36" cy="42" rx="8" ry="6"/></g><g fill="#2f6b2a"><rect x="27" y="30" width="5" height="22" rx="2.5"/><rect x="42" y="24" width="5" height="20" rx="2.5"/></g>`,
+piman:`${SH}<path d="M32 58V20" stroke="#4d7a3a" stroke-width="3"/><g fill="#4f9a3e"><ellipse cx="20" cy="22" rx="10" ry="6"/><ellipse cx="44" cy="20" rx="10" ry="6"/></g><g fill="#2f8a2e"><path d="M16 32h12v12c0 6-4 8-6 8s-6-2-6-8Z"/><path d="M36 30h12v12c0 6-4 8-6 8s-6-2-6-8Z"/></g><g fill="#fff" opacity=".4"><rect x="18" y="34" width="2" height="10" rx="1"/><rect x="38" y="32" width="2" height="10" rx="1"/></g>`,
+tomato:`<path d="M22 58V8M42 58V8" stroke="#b78a52" stroke-width="2.5"/><path d="M32 58C26 46 36 36 30 24C26 16 32 10 34 6" stroke="#3f8a35" stroke-width="3" fill="none"/><g fill="#4fa23d"><ellipse cx="22" cy="26" rx="8" ry="5"/><ellipse cx="42" cy="18" rx="8" ry="5"/><ellipse cx="43" cy="41" rx="8" ry="5"/></g><g fill="#e8452c"><circle cx="26" cy="41" r="7"/><circle cx="38" cy="30" r="6"/><circle cx="24" cy="15" r="5"/></g><g fill="#fff" opacity=".55"><circle cx="24" cy="38" r="2"/><circle cx="36" cy="28" r="1.6"/></g>`,
+ichigo:`${SH}<g fill="#3f9a45"><ellipse cx="17" cy="34" rx="12" ry="8"/><ellipse cx="47" cy="34" rx="12" ry="8"/><ellipse cx="32" cy="26" rx="11" ry="8"/></g>${berry(20,40)}${berry(34,42)}${berry(46,38)}`,
+melon:`${SH}<ellipse cx="48" cy="24" rx="10" ry="7" fill="#4f9a3e"/><path d="M40 30C36 34 34 34 32 32" stroke="#5c8f3c" stroke-width="2.5" fill="none"/><circle cx="30" cy="44" r="15" fill="#c9dc9a"/><g stroke="#f3f6e6" stroke-width="1.2" fill="none"><path d="M18 38C26 42 34 36 42 40M16 46C26 50 34 44 44 48M22 32C24 42 22 50 26 58M34 30C36 40 32 50 36 58"/></g><path d="M30 29l1-5" stroke="#7a6a3a" stroke-width="2.5"/>`,
+herb:`${SH}<path d="M32 58V20" stroke="#4d8a35" stroke-width="3"/><g fill="#5cc24a"><ellipse cx="22" cy="40" rx="8" ry="5" transform="rotate(-25 22 40)"/><ellipse cx="42" cy="40" rx="8" ry="5" transform="rotate(25 42 40)"/><ellipse cx="22" cy="28" rx="7" ry="4.5" transform="rotate(-25 22 28)"/><ellipse cx="42" cy="28" rx="7" ry="4.5" transform="rotate(25 42 28)"/><ellipse cx="32" cy="18" rx="5" ry="7"/></g><g fill="#8fdc74"><ellipse cx="27" cy="46" rx="5" ry="3.5"/><ellipse cx="37" cy="34" rx="5" ry="3.5"/></g>`,
+baby:`${SH}${bl}`,
+sorghum:`${SH}<g stroke="#4f9a3a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M16 58C16 40 14 26 12 10M26 58V6M38 58C38 40 40 24 44 8M50 58C50 44 52 32 56 20"/></g><g fill="#a0522d"><ellipse cx="12" cy="9" rx="3" ry="6"/><ellipse cx="26" cy="5" rx="3" ry="6"/><ellipse cx="44" cy="7" rx="3" ry="6"/></g><g fill="#6cbb4f"><path d="M16 40C8 36 4 38 2 42C8 40 12 41 16 44Z"/><path d="M38 34C46 28 52 30 56 34C50 32 44 34 38 38Z"/></g>`,
+crotalaria:`${SH}<path d="M20 58V24M34 58V14M46 58V26" stroke="#4f9a3a" stroke-width="3"/><g fill="#5fae45"><ellipse cx="14" cy="40" rx="7" ry="3.5"/><ellipse cx="40" cy="36" rx="7" ry="3.5"/><ellipse cx="52" cy="44" rx="6" ry="3"/></g><g fill="#f5c518"><circle cx="20" cy="22" r="3.5"/><circle cx="20" cy="29" r="3"/><circle cx="34" cy="12" r="3.5"/><circle cx="34" cy="19" r="3.5"/><circle cx="34" cy="26" r="3"/><circle cx="46" cy="24" r="3.5"/><circle cx="46" cy="31" r="3"/></g>`,
+oat:`${SH}<g stroke="#7fae4a" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M18 58C18 44 16 32 14 20M30 58V12M42 58C42 44 44 32 48 18"/></g><g fill="#d8c27a"><ellipse cx="11" cy="22" rx="2.5" ry="4" transform="rotate(-30 11 22)"/><ellipse cx="17" cy="26" rx="2.5" ry="4" transform="rotate(30 17 26)"/><ellipse cx="27" cy="14" rx="2.5" ry="4" transform="rotate(-30 27 14)"/><ellipse cx="33" cy="18" rx="2.5" ry="4" transform="rotate(30 33 18)"/><ellipse cx="45" cy="20" rx="2.5" ry="4" transform="rotate(-30 45 20)"/><ellipse cx="51" cy="24" rx="2.5" ry="4" transform="rotate(30 51 24)"/></g>`,
+vetch:`${SH}<g fill="#4c9a43">${[10,20,30,40,50].map((x,k)=>`<ellipse cx="${x+2}" cy="${48-(k%2)*6}" rx="8" ry="5"/>`).join('')}</g><g fill="#7b4fb5">${[[14,38],[26,32],[38,36],[50,30],[20,44],[44,42]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2.5" ry="5"/>`).join('')}</g>`};
+const pic=p=>{if(!p.c)return `${SH}<path d="M24 44h16M32 36v16" stroke="rgba(255,255,255,.75)" stroke-width="4" stroke-linecap="round"/>`;const c=CM[p.c];return c.gm?(p.a>=1?SP[c.id]:sprout(.6)):p.a>=c.grow?SP[c.id]:sprout(.45+.55*p.a/c.grow)};
+const svgOf=inner=>`<svg viewBox="0 0 64 64" aria-hidden="true">${inner}</svg>`;
+
+/* render */
+function render(){
+const st=S.started,m=mon(S.t),done=S.over||S.t>=MONTHS,sty=ST();
+$('style').textContent=st?`${REG().sh}・${sty.nm}`:'場所を選ぶ';
+$('when').textContent=!st?'開業準備中':done?'5年間おつかれさま':`${yr(S.t)}年目 ${m}月`;
+$('season').textContent=!st?'開業前':season(m);
+const pl=$('plots');pl.classList.toggle('compact',S.plots.length>8);
+const cp=S.plots.length>8;pl.innerHTML=S.plots.map((p,i)=>{const c=p.c&&CM[p.c];const sl=Math.round((p.soil??1)*100);let cls='plot'+(p.h?' house':'')+(c?'':' empty'),nm='空き区画',sub=cp?`地力${sl}%`:`タップして植える<br>地力${sl}%`,tag='',pr=0;
+ if(c&&c.gm){nm=c.nm;sub=cp?`緑肥 あと${c.grow-p.a}`:`緑肥・あと${c.grow-p.a}か月で鋤き込み`;pr=p.a/c.grow}
+ else if(c){const ripe=p.a>=c.grow;nm=c.nm;sub=ripe?`収穫期・あと${c.grow+c.harv-p.a}か月`:`育成中 ${p.a}/${c.grow}か月`;if(cp)sub=ripe?`収穫 あと${c.grow+c.harv-p.a}`:`育成 ${p.a}/${c.grow}`;else if(p.d<.99)sub+=`・収量${Math.round(p.d*100)}%`;if(!cp&&p.d>1.01)sub+=`・収量${Math.round(p.d*100)}%`;if(ripe)tag='<span class="tag">収穫中</span>';if(needTD(p))tag='<span class="tag">追肥どき</span>';pr=p.a/(c.grow+c.harv)}
+ return `<button class="${cls}" data-act="plot" data-i="${i}" aria-label="区画${i+1} ${nm}">${p.h?'<span class="ht">ハウス</span>':''}${tag}${svgOf(pic(p))}<span class="nm">${nm}</span><span class="st">${sub}</span><span class="bar"><i style="width:${Math.round(pr*100)}%"></i></span></button>`}).join('');
+const L=Math.round(load()*10)/10,C=cap(),lv=lvl(),mx=maxPlots();
+const tdn=S.plots.filter(needTD).length;
+$('warn').innerHTML=(L>C?`<div class="warn">人手が足りません（必要 ${L} ／ 人手 ${C}）。このままだと収穫量が ${Math.round(C/L*100)}% に減ります。</div>`:'')+(tdn?`<div class="warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 12em">追肥どきの区画が${tdn}つあります。追肥しないと収穫が進むほど収量が落ちます。</span><button class="sbtn" data-act="tdall">まとめて追肥（${f1(tdn*tdCost())}万円）</button></div>`:'');
+const h=S.hist,last=h[h.length-1];
+let pace='—',paceL='年商ペース（3か月営業で表示）';
+if(h.length>=12){pace=yen(h.slice(-12).reduce((a,x)=>a+x.s,0));paceL='直近12か月の売上（年商）'}else if(h.length>=3){pace=yen(h.slice(-3).reduce((a,x)=>a+x.s,0)*4);paceL='年商ペース（直近3か月×4）'}
+const used=S.plots.filter(p=>p.c).length;
+$('kpis').innerHTML=[
+ ['big',paceL,pace],
+ [S.years[yr(Math.max(0,S.t-1))-1]?.p<0?'neg':'',`${yr(Math.max(0,S.t-1))}年目の所得（ここまで）`,S.hist.length?yen(S.years[yr(Math.max(0,S.t-1))-1]?.p||0):'—'],
+ ['','前月の売上',last?yen(last.s):'—'],
+ [last&&last.p<0?'neg':'','前月の所得',last?yen(last.p):'—'],
+ ['','畑の広さ',`${ha(S.plots.length)}（${S.plots.length}区画）`],
+ ['','稼働率',`${Math.round(used/S.plots.length*100)}%`],
+ ['','入金待ち（売掛金）',yen(arSum())],
+ ['','借入残高',yen(S.loan)],
+ ['','地域の信用',`Lv.${lv}`],
+ ['','SNSフォロワー',`${Math.round(S.fol).toLocaleString('ja-JP')}人`],
+ ['','常連さん',`${Math.round(S.fans)}人`],
+ [L>C?'neg':'','人手（必要／あり）',`${L} ／ ${C}`]
+].map(([c,l,v])=>`<div class="kpi ${c}"><span>${l}</span><b>${v}</b></div>`).join('');
+$('cash').textContent=yen(S.cash);$('cashBox').classList.toggle('neg',S.cash<0);
+$('go').textContent=!st?'農家スタイルを選ぶ':done?'結果を見る':`1か月 営業する（${m}月）`;
+$('chs').innerHTML=`<div class="row"><div class="tx"><b>JA出荷</b><small>基準の価格${sty.ja!==1?`×${sty.ja}`:''}。量の上限なし。いつでも使える</small></div><span class="cnt">常時</span></div>`+CH.map(c=>{const lk=c.lock&&c.lock();return `<div class="row"><div class="tx"><b>${c.nm}${lk?lockTxt(c):''}</b><small>${c.d()}${lk?'':`。今の上限：JA価格で月${f1(c.cap())}万円分`}</small></div><button class="sw${lk?' lock':''}" data-act="ch" data-k="${c.k}" aria-pressed="${!lk&&S.ch[c.k]}" aria-label="${c.nm}"></button></div>`}).join('')
+ +(sty.taiken?`<div class="row"><div class="tx"><b>収穫体験</b><small>人手1。収穫中の区画があると体験料が入る（常連さんが多いほど増える）。常連さんが毎月+8人</small></div><button class="sw" data-act="ch" data-k="taiken" aria-pressed="${!!S.ch.taiken}" aria-label="収穫体験"></button></div>`:'');
+const nx=LV[lv+1],pv=nx?Math.min(100,(S.trust-LV[lv])/(nx-LV[lv])*100):100;
+const rentC=10*sty.rentX;const rentM=.2*(REG().rent||1);
+$('mgmt').innerHTML=`<div class="row"><div class="tx"><b>人手 ${L} ／ ${C}</b><small>本人3＋トラクター${sty.trc}＋パート1人につき2。作物（なす・きゅうり・ピーマン・ハウスは2）・マルシェ・SNS${sty.taiken?'・収穫体験':''}が人手を使う</small><div class="meter${L>C?' over':''}"><i style="width:${Math.min(100,L/C*100)}%"></i></div></div></div>
+<div class="row"><div class="tx"><b>地域の信用 Lv.${lv}</b><small>${nx?`次のLv.まであと${Math.ceil(nx-S.trust)}。売上・黒字の月・年間黒字で上がり、借りられる畑が増える`:'最高レベル。地域いちばんの頼れる農家'}</small><div class="meter"><i style="width:${pv}%"></i></div></div></div>
+<div class="row"><div class="tx"><b>農地を借り増す</b><small>いま ${S.plots.length}区画（${ha(S.plots.length)}）／ 借りられる上限 ${mx}区画。1区画の整備費${f1(rentC)}万円・賃料 月${f1(rentM)}万円</small></div><button class="sbtn" data-act="rent" ${S.plots.length>=mx?'disabled':''}>${S.plots.length>=mx?'上限':'借りる'}</button></div>
+<div class="row"><div class="tx"><b>SNS発信</b><small>人手${sty.snsLab}。毎月フォロワーが増え、バズることも</small></div><button class="sw" data-act="sns" aria-pressed="${S.sns}" aria-label="SNS発信"></button></div>
+<div class="row"><div class="tx"><b>パート</b><small>1人 月12万円・人手+2</small></div><button class="sbtn" data-act="part-" ${S.parts?'':'disabled'} aria-label="パートを減らす">−</button><span class="cnt">${S.parts}人</span><button class="sbtn" data-act="part+" ${S.parts>=6?'disabled':''} aria-label="パートを増やす">＋</button></div>
+<div class="row"><div class="tx"><b>青年等就農資金</b><small>認定新規就農者が借りられる無利子の資金（返済は据え置き）。残高 ${yen(S.loan)} ／ ゲーム内の上限 ${LOANMAX}万円</small></div><button class="sbtn" data-act="loan" ${S.loan>=LOANMAX?'disabled':''}>100万円借りる</button></div>
+<div class="row"><div class="tx"><b>家計と支援</b><small>生活費 毎月${S.living??LIVING}万円（苦しい時は切り詰められる）。経営開始資金 ${S.grantStop||S.t>=36?'は交付終了':`年${GRANT*2}万円（最長3年。半年ごとに${GRANT}万円、前年の所得600万円超で停止）`}${S.taxDue?`。3月に税金 ${yen(S.taxDue)} を納付予定`:''}</small></div><button class="sbtn" data-act="liv" data-d="-1" aria-label="生活費を減らす">−</button><span class="cnt">${S.living??LIVING}万</span><button class="sbtn" data-act="liv" data-d="1" aria-label="生活費を増やす">＋</button></div>
+<div class="row"><div class="tx"><b>トラクター</b><small>${S.tractor?`${TRC[S.tractor].nm}を導入済み（人手+${cap()-3-S.parts*2}）。燃料・維持費 月2万円`:`中古150万円（人手+${sty.trc}、故障することも）／新品400万円（人手+${sty.trc+1}）`}</small></div>${S.tractor?'<span class="cnt">あり</span>':'<button class="sbtn" data-act="buy" data-k="tractor" data-v="1">中古</button><button class="sbtn" data-act="buy" data-k="tractor" data-v="2">新品</button>'}</div>
+<div class="row"><div class="tx"><b>軽トラ</b><small>${S.truck?`${TRK[S.truck].nm}を導入済み。燃料・保険 月1万円`:'直売所・マルシェ・飲食店に運ぶのに必要。中古50万円／新品120万円'}</small></div>${S.truck?'<span class="cnt">あり</span>':'<button class="sbtn" data-act="buy" data-k="truck" data-v="1">中古</button><button class="sbtn" data-act="buy" data-k="truck" data-v="2">新品</button>'}</div>
+<p class="hint" style="margin-top:14px"><b>作業の機械化</b>（維持費は1台 月0.5万円、大型機械は月1〜3万円）</p>${machList().map(x=>`<div class="row"><div class="tx"><b>${x.reg?'【北海道】':''}${x.nm}</b><small>${x.p}万円。${x.d}</small></div>${M_()[x.k]?'<span class="cnt">あり</span>':`<button class="sbtn" data-act="mach" data-k="${x.k}">買う</button>`}</div>`).join('')}
+<p class="hint">ハウス（${HOUSE}万円）は、空いている露地の区画をタップすると建てられます。${hattenLeft()>0?`経営発展支援事業の補助枠が残り${yen(hattenLeft())}あり、3年目までのハウス・トラクター・作業機械の購入で3/4が補助されます（軽トラは対象外）。`:''}</p>`;
+$('chartTitle').textContent=h.length?`月ごとの収支（直近${Math.min(12,h.length)}か月）`:'月ごとの収支';
+draw();
+}
+
+/* chart */
+const svg=$('chart');
+function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!S)return;const d=S.hist.slice(-12);
+ if(!d.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--sub)" font-size="14">営業を始めると、毎月の収支がここに並びます</text>`;return}
+ const L=48,R=8,T=12,B=26,iw=W-L-R,ih=H-T-B;
+ let mx=Math.max(10,...d.map(x=>Math.max(x.s,x.c))),mn=Math.min(0,...d.map(x=>x.p));
+ const raw=(mx-mn)/4,p10=10**Math.floor(Math.log10(raw)),stp=[1,2,5,10].map(k=>k*p10).find(k=>k>=raw);
+ mx=Math.ceil(mx/stp)*stp;mn=Math.floor(mn/stp)*stp;
+ const y=v=>T+ih*(mx-v)/(mx-mn),bw=iw/12;let o='';
+ for(let v=mn;v<=mx+1e-9;v+=stp)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===0?'stroke-width="2"':''}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--sub)">${f1(v)}</text>`;
+ d.forEach((x,i)=>{const x0=L+i*bw,w=bw*.34;o+=`<rect x="${x0+bw*.14}" y="${y(x.s)}" width="${w}" height="${Math.max(0,y(0)-y(x.s))}" rx="2" fill="var(--leaf)"/><rect x="${x0+bw*.14+w+1}" y="${y(x.c)}" width="${w}" height="${Math.max(0,y(0)-y(x.c))}" rx="2" fill="var(--costc)"/>`;
+  if(W>=520||i%2===0||i===d.length-1)o+=`<text x="${x0+bw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--sub)">${x.m}月</text>`});
+ o+=`<polyline fill="none" stroke="var(--tomato)" stroke-width="2.5" stroke-linejoin="round" points="${d.map((x,i)=>`${L+i*bw+bw/2},${y(x.p)}`).join(' ')}"/>`+d.map((x,i)=>`<circle cx="${L+i*bw+bw/2}" cy="${y(x.p)}" r="3.5" fill="var(--tomato)"/>`).join('');
+ o+=`<text x="${L}" y="${T-2}" font-size="12" fill="var(--sub)">万円</text>`;
+ svg.innerHTML=o}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+/* events */
+const outd=()=>S.plots.filter(p=>p.c&&!p.h);
+const EVENTS=[
+{w:3,ok:m=>REG().id==='hokkaido'&&[7,8].includes(m)&&outd().length,f:()=>{const k=M_().boom?.93:.85;outd().forEach(p=>p.d*=k);return[`冷夏で気温が上がらない。露地の作物の育ちが遅れた（収量−${Math.round((1-k)*100)}%）。`,'bad']}},
+{w:3,ok:m=>REG().id==='hokkaido'&&[12,1,2].includes(m)&&S.plots.some(p=>p.h),f:R=>{R.cost['ハウスの雪害修理']=40;return['大雪でハウスのパイプが曲がった。修理代40万円。','bad']}},
+{w:3,ok:()=>REG().id==='city',f:()=>{S.fans+=20;return['畑の前を通る近所の人が声をかけてくれて、常連さんが20人増えた。','good']}},
+{w:1,ok:()=>REG().id==='city'&&S.plots.some(p=>p.c),f:R=>{R.cost['近隣対応（防じんネットなど）']=5;return['近所から土ぼこりの苦情。防じんネットを張った（5万円）。','bad']}},
+{w:3,k:'typhoon',ok:m=>[8,9,10].includes(m)&&outd().length,f:R=>{outd().forEach(p=>p.d*=.6);let x='台風が直撃。露地の作物に大きな被害（収量−40%）。';if(S.plots.some(p=>p.h)&&Math.random()<.4){R.cost['ハウス修理']=30;x+='ハウスのビニールも破れて修理代30万円。'}return[x,'bad']}},
+{w:3,k:'heat',ok:m=>[7,8].includes(m)&&outd().length,f:()=>{outd().forEach(p=>p.d*=.8);return['記録的な猛暑。露地野菜が育ちにくい（収量−20%）。','bad']}},
+{w:2,ok:m=>[6,9].includes(m)&&S.plots.some(p=>p.c),f:()=>{const k=Math.round(15*ST().dis*(M_().funmu||M_().boom?.5:1));S.plots.forEach(p=>{if(p.c)p.d*=1-k/100});return[`長雨で病気が広がった（収量−${k}%）。`,'bad']}},
+{w:2,k:'frost',ok:m=>[12,1,2].includes(m)&&outd().length,f:()=>{outd().forEach(p=>p.d*=.85);return['強い霜が降りた。露地の葉がいたんだ（収量−15%）。','bad']}},
+{w:2,ok:()=>1,f:R=>{R.gm=.7;return['全国的な豊作で市場価格が下がった（今月の相場−30%）。','bad']}},
+{w:2,ok:()=>1,f:R=>{R.gm=1.35;return['天候不順で野菜が品薄に。相場が上がった（今月+35%）。','good']}},
+{w:2,ok:m=>m>=4&&m<=10&&outd().length,f:()=>{outd().forEach(p=>p.d=Math.min(1.25,p.d*1.15));return['天気に恵まれて露地野菜がよく育っている（収量+15%）。','good']}},
+{w:3,ok:()=>S.sns,f:()=>{const n=Math.round((400+Math.random()*500)*ST().folX);S.fol+=n;return[`畑の動画がSNSでバズった！フォロワー+${n}人。`,'good']}},
+{w:1,ok:()=>1,f:()=>{S.fans+=30;S.fol+=150;S.trust+=10;return['地元テレビの取材が来た。常連さん+30人、フォロワー+150人、地域の信用もアップ。','good']}},
+{w:2,ok:()=>S.ch.choku&&S.plots.some(p=>p.c),f:()=>{S.trust+=15;S.fans+=15;return['直売所の野菜品評会で入賞！地域の信用と常連さんが増えた。','good']}},
+{w:2,ok:()=>S.plots.length<maxPlots()&&S.t>=6,f:R=>{S.plots.push({h:0,c:null,a:0,d:1});R.msg.push('');return['近所の地主さんから「うちの畑も使ってほしい」と声がかかった。1区画を整備費なしで借りられた！','good']}},
+{w:2,ok:()=>!S.restU&&S.fans>=15,f:()=>{S.restU=true;return['近所のレストランから「野菜を使いたい」と連絡。飲食店への直販が解禁！','good']}},
+{w:2,ok:()=>S.tractor===1,f:R=>{R.cost['トラクター修理']=15;return['中古トラクターが故障。修理代15万円。','bad']}},
+{w:1,ok:()=>S.truck===1,f:R=>{R.cost['軽トラ修理']=8;return['中古の軽トラが故障。修理代8万円。','bad']}},
+{w:1,ok:()=>S.plots.some(p=>p.c&&!p.h&&p.a>=CM[p.c].grow),f:()=>{outd().forEach(p=>{if(p.a>=CM[p.c].grow)p.d*=.9});return['カラスに収穫前の野菜をつつかれた（収量−10%）。','bad']}}];
+
+function step(){
+ const st=ST(),m=mon(S.t),R={m,t:S.t,ev:null,harv:{},sales:{},cost:{},sub:0,gm:1,msg:[],grant:0,tax:0,living:S.living??LIVING,loanIn:S.loanIn},lv0=lvl();
+ let recv=0;S.ar=S.ar.filter(x=>{if(x.due<=S.t){recv+=x.amt;return false}return true});R.recv=recv;
+ if(S.cash<0)R.cost['支払利息（短期借入）']=-S.cash*.02/12;
+ if(S.t%6===0&&S.t<36&&!S.grantStop){R.grant=GRANT}
+ if(S.t===36&&!S.grantStop)R.msg.push('経営開始資金の交付期間（3年）が終わりました。ここからは自分の稼ぎで回す番です。');
+ if(S.t%12===0&&S.taxDue){R.tax=S.taxDue;S.taxDue=0}
+ const L=load(),C=cap(),lf=Math.min(1,C/Math.max(1,L));R.lf=lf;const occ0=S.plots.filter(p=>p.c).length/S.plots.length;
+ const kinds=new Set(S.plots.filter(p=>p.c).map(p=>p.c)).size;
+ if(Math.random()<.5){const ok=EVENTS.filter(e=>e.ok(m)),W=e=>e.w*(e.k?((REG().ev||{})[e.k]??1):1);const tw=ok.reduce((a,e)=>a+W(e),0);let r=Math.random()*tw;for(const e of ok){r-=W(e);if(r<=0){R.ev=e.f(R);break}}}
+ R.msg=R.msg.filter(Boolean);
+ let V=0,hc=0;
+ S.plots.forEach(p=>{if(!p.c)return;const c=CM[p.c];p.a++;
+  if(TD.includes(c.id)&&p.a===c.grow&&!p.td)R.msg.push(`${c.nm}がもうすぐ収穫期。追肥どきです。`);
+  if(p.a>c.grow){hc++;const hk=p.a-c.grow,tf=TD.includes(c.id)&&!p.td?Math.max(.5,1-.15*(hk-1)):1;if(tf<1&&hk===2)R.msg.push(`追肥していない${c.nm}の収量が落ちてきた。`);if(p.f==='c')S.fans+=1.5*st.fanX;const kg=c.kg/c.harv*p.d*lf*st.yld*tf,v=kg*c.pr*(.85+Math.random()*.35)*R.gm/1e4;V+=v;const hv=R.harv[c.nm]||(R.harv[c.nm]={kg:0,v:0});hv.kg+=kg;hv.v+=v}
+  if(p.a>=c.grow+c.harv){if(c.gm){p.soil=Math.min(1.15,Math.max(p.soil??1,1)+c.boost);p.last=null;if(c.vetch)p.vetch=1;R.msg.push(`${c.nm}を畑に鋤き込んだ。地力が${Math.round(p.soil*100)}%に回復し、連作障害もリセット。`)}else{p.soil=Math.max(.8,Math.min(1.1,(p.soil??1)+(FERT[p.f]?FERT[p.f].soil:-.04)));p.last=FAM[c.id]?FAM[c.id][0]:null;R.msg.push(`${c.nm}の収穫が終わり、区画が空きました（地力${Math.round(p.soil*100)}%）。`)}p.c=null;p.a=0;p.d=1}});
+ let rest=V;
+ for(const k of ORDER){const c=CH.find(x=>x.k===k);if(!S.ch[k]||(c.lock&&c.lock())||rest<=0)continue;const q=Math.min(rest,c.cap());rest-=q;R.sales[c.nm]=q*c.mu();
+  if(k==='net'){R.cost['送料・資材']=q*c.mu()*.15;S.fol+=5}
+  if(k==='marche')S.fans+=(6+q*.8)*st.fanX;
+  if(k==='choku')S.fans+=2*st.fanX}
+ if(rest>0.01)R.sales['JA出荷']=rest*st.ja*.85;
+ if(S.ch.marche&&V>0)R.cost['マルシェ出店料']=2;
+ if(st.taiken&&S.ch.taiken){if(hc>0){R.sales['収穫体験料']=Math.min(25,3+S.fans*.06+hc)*(REG().taiken||1);R.cost['体験の保険・資材']=1;S.fans+=8}else R.msg.push('収穫中の区画がなく、今月は収穫体験を開けなかった。')}
+ if(st.variety&&kinds>=3){S.fans+=kinds>=5?8:4;if(kinds>=5&&Math.random()<.3)R.msg.push(`${kinds}品目が並ぶ畑が評判に。常連さんが増えている。`)}
+ if(S.sns)S.fol+=(30+Math.random()*40+(V>0?20:0))*st.folX;else S.fol*=.98;
+ if(!S.restU&&S.fans>=60){S.restU=true;R.msg.push('常連さんが60人に。飲食店への直販が解禁！')}
+ if(!S.netU&&S.fol>=st.netAt){S.netU=true;R.msg.push(`フォロワーが${st.netAt}人を超えた。ネット通販が解禁！`)}
+ if(S.pend)R.cost['種苗・肥料']=S.pend;
+ if(S.parts)R.cost['パート人件費']=S.parts*12;
+ R.cost['農地の賃料']=S.plots.length*.2*(REG().rent||1);
+ if(S.tractor)R.cost['燃料・機械維持']=2;
+ if(S.truck)R.cost['軽トラの燃料・保険']=1;
+ {const n=MACH.filter(x=>M_()[x.k]).reduce((a,x)=>a+(x.m||.5),0);if(n)R.cost['作業機械の維持']=n}
+ const ht=[12,1,2].includes(m)?S.plots.filter(p=>p.h&&p.c).length*5*(REG().heat||1):0;if(ht)R.cost['ハウス暖房']=ht;
+ R.cost['光熱・雑費']=3;
+ R.S=sum(R.sales);R.C=sum(R.cost);R.P=R.S-R.C;R.inv=S.inv;
+ let now=0;for(const[k,v]of Object.entries(R.sales)){const lg=LAG[k]??1;if(lg)S.ar.push({due:S.t+lg,amt:v});else now+=v}R.now=now;
+ S.cash+=now+recv-(R.C-S.pend)+R.sub+R.grant-R.tax-R.living;
+ S.hist.push({m,s:R.S,c:R.C,p:R.P});
+ const y=yr(S.t)-1;S.years[y]=S.years[y]||{s:0,p:0};S.years[y].s+=R.S;S.years[y].p+=R.P;
+ {const Q=S.years[y];Q.m=(Q.m||0)+1;Q.occ=(Q.occ||0)+occ0;Q.n=S.plots.length;if(lf<1){Q.lack=(Q.lack||0)+1;Q.lfs=(Q.lfs||0)+lf}
+  const ad=(o,k,v)=>{o[k]=(o[k]||0)+v};Q.ch=Q.ch||{};Q.cost=Q.cost||{};Q.crop=Q.crop||{};
+  for(const[k,v]of Object.entries(R.sales))ad(Q.ch,k,v);for(const[k,v]of Object.entries(R.cost))ad(Q.cost,k,v);for(const[k,v]of Object.entries(R.harv))ad(Q.crop,k,v.v);
+  if(R.ev){R.ev[1]==='bad'?Q.bad=(Q.bad||0)+1:Q.good=(Q.good||0)+1}}
+ S.trust+=R.S/8+(R.P>0?1:0);
+ S.pend=0;S.inv=0;S.loanIn=0;S.t++;
+ R.ye=S.t%12===0?y:-1;
+ if(R.ye>=0){const Y=S.years[y];if(Y.p>0)S.trust+=10;
+  const dep=MACH.reduce((a,x)=>a+(M_()[x.k]?x.p/7:0),0)+TRC[S.tractor].p/7+TRK[S.truck].p/4+S.plots.filter(p=>p.h).length*HOUSE/14-(S.hatten||0)/10,biz=Y.p-dep-65,tx=Math.max(0,biz-58),tax=tx>0?itax(tx)*1.021+tx*.1:0;
+  R.tx={dep,biz,tx,tax};if(S.t<MONTHS)S.taxDue=tax;Y.tax=tax;
+  if(Y.p>600&&!S.grantStop){S.grantStop=true;R.msg.push('年間の所得が600万円を超えたので、来年度から経営開始資金の交付が止まります。')}}
+ const lv1=lvl();if(lv1>lv0)R.msg.push(`地域の信用がLv.${lv1}に上がった！畑を${maxPlots()}区画（${ha(maxPlots())}）まで広げられるようになった。`);
+ if(S.cash<-300)S.over=true;
+ S.mStart=S.cash;
+ save();render();showResult(R);
+}
+
+/* sheets */
+const open=h=>{$('box').innerHTML=h;$('sheet').classList.add('on');$('box').scrollTop=0};
+const close=()=>$('sheet').classList.remove('on');
+function showRegions(){open(`<h3>どこで農家になる？</h3><p>場所によって、作れる作物や時期、土地の値段、売れ方が変わります。</p>${REGIONS.map(r=>`<button class="opt" data-act="region" data-r="${r.id}">${svgOf(SP[r.icon])}<span><b>${r.nm}</b><small>${r.d}</small></span></button>`).join('')}<p class="hint">地域ごとの数字はゲーム用の目安です。</p>`)}
+function showStyles(){open(`<h3>農家スタイルを選ぶ</h3><p>場所：<b>${REG().nm}</b>。どんな農家になる？スタイルで得意な売り方と弱点が変わります。</p>${STYLES.map(s=>`<button class="opt" data-act="style" data-s="${s.id}">${svgOf(SP[s.icon])}<span><b>${s.nm}</b><small>${s.d}</small></span></button>`).join('')}<div class="btns"><button class="btn ghost" data-act="regions">場所を選び直す</button></div>`)}
+function cfgSum(){const ic=initCost(cfg,pickStyle),tot=sum(ic),cash=cfg.own+cfg.loan-tot,mo=(cfg.living??LIVING)+3+cfg.plots*.2+cfg.parts*12+(cfg.tractor?2:0)+(cfg.truck?1:0),months=mo>0?Math.floor((cash+GRANT)/mo):99;
+ return {ic,tot,cash,mo,months,html:`<table class="rows"><tr class="hd"><td>初期費用</td><td></td></tr><tr><td>農地の整備（${cfg.plots}区画）</td><td>${yen(ic.land)}</td></tr>${ic.trc?`<tr><td>トラクター（${TRC[cfg.tractor].nm}）</td><td>${yen(ic.trc)}</td></tr>`:''}${ic.trk?`<tr><td>軽トラ（${TRK[cfg.truck].nm}）</td><td>${yen(ic.trk)}</td></tr>`:''}${ic.house?`<tr><td>ハウス（${cfg.houses}棟）</td><td>${yen(ic.house)}</td></tr>`:''}<tr><td>小農具・資材・倉庫の整備</td><td>${yen(ic.prep)}</td></tr>${ic.sub?`<tr><td>経営発展支援事業（ハウス・トラクターの3/4を補助）</td><td>${yen(ic.sub)}</td></tr>`:''}<tr class="sum"><td>初期費用 合計</td><td>${yen(tot)}</td></tr><tr><td>自己資金＋借入</td><td>${yen(cfg.own+cfg.loan)}</td></tr><tr class="tot"><td>スタート時の運転資金</td><td style="color:${cash<0?'var(--tomato)':'var(--leaf)'}">${yen(cash)}</td></tr></table>
+ <div class="ev ${cash<0?'bad':months<6?'bad':months<10?'info':'good'}">${cash<0?'お金が足りません。初期投資を減らすか、借入を増やしてください。':`毎月の支出の目安は約${f1(mo)}万円（生活費込み・種苗代は別）。最初の経営開始資金${GRANT}万円を足して、収入がなくても約${months}か月もちます。${months<6?'最初の収穫までに資金が尽きるおそれがあります。':''}`}</div>`}}
+const seg=(k,opts,cur)=>`<div class="seg">${opts.map((o,v)=>`<button class="sg${v===cur?' on':''}" data-act="cfg" data-k="${k}" data-v="${v}">${o}</button>`).join('')}</div>`;
+const stp=(k,val,unit)=>`<button class="sbtn" data-act="cfg" data-k="${k}" data-d="-1" aria-label="減らす">−</button><span class="cnt">${val}${unit}</span><button class="sbtn" data-act="cfg" data-k="${k}" data-d="1" aria-label="増やす">＋</button>`;
+function showPlans(){const s=STYLES.find(x=>x.id===pickStyle),r=cfgSum();open(`<h3>開業準備</h3><p>スタイル：<b>${s.nm}</b>。自己資金と初期投資を決めて、足りない分は借りよう。5年目の農業所得（売上−経費）で称号が決まります。スタートは3月です。</p>
+<p class="hint">おまかせで決める</p><div class="seg">${PRESETS.map(p=>`<button class="sg" data-act="preset" data-p="${p.id}">${p.nm}</button>`).join('')}</div>
+<div class="row"><div class="tx"><b>自己資金 <span id="ownV">${cfg.own}</span>万円</b><small>貯金から用意するお金</small><input type="range" id="own" min="100" max="1000" step="50" value="${cfg.own}" aria-label="自己資金"></div></div>
+<div class="row"><div class="tx"><b>毎月の生活費 <span id="livV">${cfg.living??LIVING}</span>万円</b><small>家計に毎月出ていくお金。8〜11万円は切り詰めた暮らし、15万円前後は単身〜夫婦、20万円以上は子育て中や住宅ローンありの目安</small><input type="range" id="liv" min="8" max="30" step="1" value="${cfg.living??LIVING}" aria-label="毎月の生活費"></div></div>
+<div class="row"><div class="tx"><b>青年等就農資金</b><small>無利子で借りる（返済は据え置き）</small></div>${stp('loan',cfg.loan,'万円')}</div>
+<div class="row"><div class="tx"><b>畑の広さ</b><small>1区画10a。整備費 1区画${f1(10*((s.rentX)||1))}万円</small></div>${stp('plots',cfg.plots,'区画')}</div>
+<div class="row"><div class="tx"><b>ハウス</b><small>1棟${HOUSE}万円（パイプハウス10a）。いちご・トマト・メロンなどが作れる</small></div>${stp('houses',cfg.houses,'棟')}</div>
+<div class="row"><div class="tx"><b>トラクター</b><small>中古150万円（故障あり）／新品400万円（人手がさらに+1）</small>${seg('tractor',['なし','中古','新品'],cfg.tractor)}</div></div>
+<div class="row"><div class="tx"><b>軽トラ</b><small>直売所・マルシェ・飲食店に必要。中古50万円／新品120万円</small>${seg('truck',['なし','中古','新品'],cfg.truck)}</div></div>
+<div class="row"><div class="tx"><b>パート</b><small>1人 月12万円・人手+2（初期費用ではなく毎月かかる）</small></div>${stp('parts',cfg.parts,'人')}</div>
+<div id="cfgSum">${r.html}</div>
+<div class="btns"><button class="btn ghost" data-act="styles">スタイル変更</button><button class="btn" data-act="open" id="openBtn" ${r.cash<0?'disabled':''}>この内容で開業</button></div><p class="hint">単価・収量・経費・税金はゲーム用に単純化した目安です。</p>`);
+ const upd=()=>{const q=cfgSum();$('cfgSum').innerHTML=q.html;$('openBtn').disabled=q.cash<0};const o=$('own');o.addEventListener('input',()=>{cfg.own=+o.value;$('ownV').textContent=cfg.own;upd()});const lv=$('liv');lv.addEventListener('input',()=>{cfg.living=+lv.value;$('livV').textContent=cfg.living;upd()})}
+const twoOf=c=>{if(c.gm)return '';if(c.plant.length>=8&&c.grow+c.harv<=3)return '何回も作れる';const L=c.grow+c.harv;return c.plant.some(m=>c.plant.some(n=>{const n2=n<m?n+12:n;return n2>=m+L&&n2+L<=m+12}))?'年2作OK':''};
+const pm=a=>a.length>=8?(a.length===12?'いつでも':`${a[0]}〜${a[a.length-1]}月`):a.map(x=>x+'月').join('・');
+function openPlot(i){const p=S.plots[i],m=mon(S.t),st=ST();
+ if(!S.started)return showRegions();
+ if(S.over||S.t>=MONTHS)return showFinal();
+ if(p.c){const c=CM[p.c];open(`<h3>区画${i+1}：${c.nm}</h3><p>${p.a<c.grow?`育成中（${p.a}/${c.grow}か月）。あと${c.grow-p.a}か月で収穫が始まります。`:`収穫期。あと${c.grow+c.harv-p.a}か月収穫できます。`}</p><p>見込み収量 約${Math.round(c.kg*p.d*st.yld).toLocaleString('ja-JP')}kg（JA価格で約${f1(c.kg*c.pr*p.d*st.yld/1e4)}万円）</p><p class="hint">元肥：${FERT[p.f]?FERT[p.f].nm:'化成肥料'}${TD.includes(c.id)?`・追肥：${p.td?'済み':'まだ（しないと収穫が進むほど収量が15%ずつ落ちる）'}`:''}</p><div class="btns">${TD.includes(c.id)&&!p.td?`<button class="btn" data-act="td" data-i="${i}">追肥する（${f1(tdCost())}万円）</button>`:''}<button class="btn ghost" data-act="clear" data-i="${i}">片付ける（作物を捨てる）</button><button class="btn ghost" data-act="close">閉じる</button></div>`);return}
+ const ok=c=>c.plant.includes(m)&&(!c.house||p.h),fz=curFert(),FZ=FERT[fz];
+ const fsel=`<div class="row" style="border-top:0"><div class="tx"><b>元肥：${FZ.nm}</b><small>${FZ.d}</small><div class="seg">${Object.entries(FERT).map(([k,F])=>`<button class="sg${k===fz?' on':''}" data-act="fert" data-i="${i}" data-v="${k}" ${S.style==='yuki'&&k==='k'?'disabled':''}>${F.s}</button>`).join('')}</div>${S.style==='yuki'?'<small>有機農業なので化成肥料は使えません</small>':''}</div></div>`;
+ const veg=CROPS.filter(c=>!c.gm&&!c.no),gms=CROPS.filter(c=>c.gm&&!c.no),list=[...veg.filter(ok),...veg.filter(c=>!ok(c))],soil=p.soil??1;
+ const gmHtml=`<p class="hint" style="margin-top:16px"><b>緑肥</b>（売上はないが、畑を休ませて地力を回復し、連作障害をリセットする）</p>`+[...gms.filter(ok),...gms.filter(c=>!ok(c))].map(c=>`<button class="opt" data-act="plant" data-i="${i}" data-id="${c.id}" ${ok(c)?'':'disabled'}>${svgOf(SP[c.id])}<span><b>${c.nm}</b><small>種まき ${pm(c.plant)}／${c.grow}か月で鋤き込み・種代 ${f1(seedCost(c))}万円・人手0<br>${c.eff}</small></span></button>`).join('');
+ open(`<h3>区画${i+1}（${p.h?'ハウス':'露地'}）に植える</h3><p class="hint">今は${m}月。地力${Math.round(soil*100)}%${p.last?`・前作は${p.last}`:''}${p.vetch?'・ヘアリーベッチの効果で肥料代3割引':''}。今月植えられる作物が上に並び、薄い作物は今月は植えられません。</p>${fsel}${p.h?'':`<button class="opt" data-act="house" data-i="${i}">${svgOf(`<path d="M8 56V30C8 14 56 14 56 30V56Z" fill="rgba(230,248,255,.5)" stroke="#fff" stroke-width="2"/><path d="M24 56V20M40 56V20" stroke="#fff" stroke-width="1.5"/>`)}<span><b>この区画にハウスを建てる</b><small>${HOUSE}万円${hattenLeft()>0?`（補助で実質${yen(HOUSE-Math.min(HOUSE*.75,hattenLeft()))}）`:''}。トマト・いちご・メロン・ハーブ・ベビーリーフが作れて、台風や霜の被害を受けない</small></span></button>`}${list.map(c=>`<button class="opt" data-act="plant" data-i="${i}" data-id="${c.id}" ${ok(c)?'':'disabled'}>${svgOf(SP[c.id])}<span><b>${c.nm}${c.house?'（ハウス専用）':''}${twoOf(c)?`<span class="two">${twoOf(c)}</span>`:''}</b><small>植え付け ${pm(c.plant)}／${c.grow+1}か月目から${c.harv}か月収穫<br>見込み 約${f1(c.kg*c.pr*st.yld*soil*FZ.y/1e4)}万円（JA価格）・種苗と肥料 ${f1(fertCost(c,p,fz))}万円・人手${c.lab}${TD.includes(c.id)?'・追肥あり':''}${c.late?`<br>${c.late.m.map(x=>x+'月').join('・')}植え（抑制）は収量${Math.round(c.late.y*100)}%`:''}${FAM[c.id]&&FAM[c.id][0]===p.last?`<br><b style="color:var(--tomato)">連作障害：前作と同じ${p.last}。収量${Math.round(FAM[c.id][1]*100)}%</b>`:''}</small></span></button>`).join('')}${gmHtml}`)}
+function showResult(R){R.msg=[...new Set(R.msg)];const rows=o=>Object.entries(o).map(([k,v])=>`<tr><td>${k}</td><td>${yen(v)}</td></tr>`).join('');
+ const hv=Object.entries(R.harv);
+ let h=`<h3>${yr(R.t)}年目 ${R.m}月の結果</h3>`;
+ if(R.ev)h+=`<div class="ev ${R.ev[1]}">${R.ev[0]}</div>`;
+ R.msg.forEach(x=>h+=`<div class="ev info">${x}</div>`);
+ if(R.lf<1)h+=`<div class="ev bad">人手不足で、収穫量が${Math.round(R.lf*100)}%に減った。</div>`;
+ h+=`<p><b>収穫：</b>${hv.length?hv.map(([n,x])=>`${n} ${Math.round(x.kg).toLocaleString('ja-JP')}kg`).join('、'):'今月の収穫はなし'}</p>`;
+ h+=`<table class="rows"><tr class="hd"><td>売上（販路別）</td><td></td></tr>${rows(R.sales)}<tr class="sum"><td>売上 合計</td><td>${yen(R.S)}</td></tr><tr class="hd"><td>経費</td><td></td></tr>${rows(R.cost)}<tr class="sum"><td>経費 合計</td><td>${yen(R.C)}</td></tr><tr class="tot"><td>今月の所得</td><td style="color:${R.P<0?'var(--tomato)':'var(--leaf)'}">${yen(R.P)}</td></tr></table><table class="rows"><tr class="hd"><td>お金の動き（手元資金）</td><td></td></tr><tr><td>売上の入金（前月までの売掛金）</td><td>${yen(R.recv)}</td></tr><tr><td>現金売上（マルシェ・体験）</td><td>${yen(R.now)}</td></tr><tr><td>経費の支払い</td><td>${yen(-R.C)}</td></tr><tr><td>生活費</td><td>${yen(-R.living)}</td></tr>${R.grant?`<tr><td>経営開始資金（半年分）</td><td>${yen(R.grant)}</td></tr>`:''}${R.sub?`<tr><td>補助金</td><td>${yen(R.sub)}</td></tr>`:''}${R.tax?`<tr><td>所得税・住民税（確定申告）</td><td>${yen(-R.tax)}</td></tr>`:''}${R.inv?`<tr><td>設備投資</td><td>${yen(-R.inv)}</td></tr>`:''}${R.loanIn?`<tr><td>借入（青年等就農資金）</td><td>${yen(R.loanIn)}</td></tr>`:''}<tr class="sum"><td>手元資金</td><td>${yen(S.cash)}</td></tr></table>${R.S-R.now>0.05?`<p class="hint">今月の売上のうち ${yen(R.S-R.now)} は入金待ち（JA出荷は2か月後、直売所・飲食店・通販は翌月）。JA出荷は規格外品15%を除いた額です。</p>`:''}`;
+ if(R.ye>=0){const Y=S.years[R.ye];h+=`<div class="ev good">${R.ye+1}年目の決算：売上 ${yen(Y.s)}／所得 ${yen(Y.p)}${Y.p>0?'。黒字で地域の信用がアップ':''}</div><table class="rows"><tr class="hd"><td>確定申告（概算・ゲーム用に簡略化）</td><td></td></tr><tr><td>年間の所得（売上−経費）</td><td>${yen(Y.p)}</td></tr><tr><td>減価償却（機械・軽トラ・ハウス）</td><td>${yen(-R.tx.dep)}</td></tr><tr><td>青色申告特別控除</td><td>${yen(-65)}</td></tr><tr><td>基礎控除</td><td>${yen(-58)}</td></tr><tr class="sum"><td>所得税・住民税</td><td>${yen(R.tx.tax)}</td></tr></table><p class="hint">${R.tx.tax<=0?'課税所得がないので税金はかかりません。':S.t<36?'税金は3月に支払います。':'5年目の税金は来年3月の支払いです。'}</p>`}
+ if(S.over)h+=`<div class="ev bad">手元資金が −300万円を下回り、資金ショート…。</div>`;
+ const end=S.over||S.t>=MONTHS;
+ h+=`<div class="btns"><button class="btn" data-act="${end?'final':'close'}">${end?'結果を見る':'次の月へ'}</button></div>`;open(h)}
+const RANKS=[[600,'地域を代表する農家','農業だけで家族を養い、次の投資もできる'],[400,'一人前の農家','農業で生計が成り立っている'],[200,'なんとか食べていける農家','生活はできるが、余裕はまだない'],[0,'見習い農家','黒字だが、農業だけでは暮らしが苦しい'],[-1e9,'赤字続きの農家','経費が売上を上回っている']];
+const rankOf=p=>RANKS.find(r=>p>=r[0]);
+const titleOf=p=>S.over?['資金ショートで廃業','手元資金が尽きてしまった']:(()=>{const r=rankOf(p);return[r[1],r[2]]})();
+function analysisHtml(){const Ys=S.years.filter(Boolean);if(!Ys.length)return '';
+ const tot=(k)=>{const o={};Ys.forEach(Q=>{for(const[a,v]of Object.entries(Q[k]||{}))o[a]=(o[a]||0)+v});return o};
+ const ch=tot('ch'),cost=tot('cost'),crop=tot('crop'),S5=Ys.reduce((a,Q)=>a+Q.s,0),P5=Ys.reduce((a,Q)=>a+Q.p,0);
+ const good=[],grow=[];const first=Ys[0],last=Ys[Ys.length-1],rec=Ys.reduce((a,Q)=>a+(Q.m||0),0),chT=Object.values(ch).reduce((a,b)=>a+b,0);
+ // trend
+ const trend=Ys.length>1?`所得は1年目の${yen(first.p)}から${Ys.length}年目の${yen(last.p)}へ${last.p>first.p?'伸びました':'伸び悩みました'}。`:'';
+ // channels
+ const ja=(ch['JA出荷']||0)/Math.max(1,chT),dir=1-ja;
+ if(!chT){}else if(ja>=.6)grow.push(`売上の${Math.round(ja*100)}%がJA出荷でした。JAは2か月後の入金で規格外も引かれます。直売所・マルシェ・飲食店に回すと単価が1.3〜1.8倍になります。`);
+ else if(dir>=.5)good.push(`売上の${Math.round(dir*100)}%を直販など高く売れる販路で売れました。単価の高さが所得を押し上げています。`);
+ // labor
+ const lack=Ys.reduce((a,Q)=>a+(Q.lack||0),0),lfs=Ys.reduce((a,Q)=>a+(Q.lfs||0),0);
+ if(!rec){}else if(lack>=3)grow.push(`人手不足の月が${lack}か月あり、その月の収量は平均${Math.round(lfs/lack*100)}%に下がっていました。植える量を人手に合わせるか、機械で人手を減らすと取りこぼしが減ります。`);
+ else if(lack===0)good.push('最後まで人手の範囲で作付けを回せていて、人手不足による取りこぼしがありませんでした。');
+ // costs
+ const pt=cost['パート人件費']||0;if(pt/Math.max(1,S5)>.25)grow.push(`パート人件費が売上の${Math.round(pt/S5*100)}%を占めました。人を増やした分ほど売上が伸びていない可能性があります。`);
+ const seed=cost['種苗・肥料']||0;if(seed/Math.max(1,S5)>.45)grow.push(`種苗・肥料などの資材費が売上の${Math.round(seed/S5*100)}%でした。単価の低い作物や、収穫前に片付けた区画が多いと割高になります。`);
+ // utilization
+ const occ=Ys.reduce((a,Q)=>a+(Q.occ||0),0)/Math.max(1,Ys.reduce((a,Q)=>a+(Q.m||0),0));
+ if(!rec){}else if(occ<.6)grow.push(`畑の稼働率は平均${Math.round(occ*100)}%で、空いている区画が多めでした。空いた月に短期の葉物や緑肥を入れると、売上か地力のどちらかが積み上がります。`);
+ else if(occ>=.8)good.push(`畑の稼働率は平均${Math.round(occ*100)}%で、畑をよく回せていました。`);
+ // soil
+ const soil=S.plots.reduce((a,p)=>a+(p.soil??1),0)/S.plots.length,gm=(S.plog||[]).filter(x=>CM[x.id]&&CM[x.id].gm).length;
+ if(!rec){}else if(soil<.9)grow.push(`最後の地力は平均${Math.round(soil*100)}%まで落ちていました。緑肥や堆肥で土を休ませると、同じ畑でも収量が戻ります。`);
+ else if(gm>0||soil>=1)good.push(`緑肥や堆肥で土を守り、最後の地力は平均${Math.round(soil*100)}%を保てました。`);
+ // crops
+ const top=Object.entries(crop).sort((a,b)=>b[1]-a[1]);if(top.length)good.push(`一番稼いだ作物は${top[0][0]}（収穫額 約${yen(top[0][1])}）${top[1]?`、次が${top[1][0]}（約${yen(top[1][1])}）`:''}でした。`);
+ // weather & finance
+ const bad=Ys.reduce((a,Q)=>a+(Q.bad||0),0);if(bad>=6)grow.push(`台風や長雨などの悪いできごとが${bad}回ありました。天気は選べないので、ハウスや品目の分散でリスクを分けるのが手です。`);
+ const nw=S.cash+arSum()-S.loan-(S.years[YEARS-1]?.tax||0);if(nw<0)grow.push(`借入を差し引くと純資産は${yen(nw)}でした。設備投資の回収が、所得の伸びに追いついていません。`);
+ const head=S.over?'手元資金が尽きて、途中で経営が止まりました。':`5年間の売上は合計${yen(S5)}、所得は合計${yen(P5)}でした。`;
+ const li=a=>a.map(x=>`<li>${x}</li>`).join('');const note=rec<Ys.length*12?`<p class="hint">${rec?'記録のある期間だけで分析しています。':'分析に使う記録がありません。'}このゲームは分析機能を入れる前に始めたため、それ以前の月は記録されていません。</p>`:'';
+ return `<p style="margin-top:16px"><b>この結果になった理由</b></p><p>${head}${trend}</p>${note}${good.length?`<p class="hint"><b>よかった点</b></p><ul class="an">${li(good)}</ul>`:''}${grow.length?`<p class="hint"><b>伸びしろ</b></p><ul class="an">${li(grow)}</ul>`:''}`}
+function plantHtml(){const L=S.plog||[];let h='<p style="margin-top:16px"><b>年ごとの作付け</b></p>';if(!L.length)return h+'<p class="hint">このゲームには作付けの記録がありません。作付けの記録は、この機能を入れたあとに植えた作物から残ります。新しく始めると、5年分がすべて表示されます。</p>';
+ for(let y=0;y<YEARS;y++){const xs=L.filter(x=>yr(x.t)-1===y);if(!xs.length)continue;const g={};xs.forEach(x=>{const o=g[x.id]||(g[x.id]={n:0,ms:new Set()});o.n++;o.ms.add(mon(x.t))});
+  const Q=S.years[y]||{},top=Object.entries(Q.crop||{}).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  h+=`<div class="yr"><b>${y+1}年目</b><span class="hint">（3月〜翌2月）</span><div class="chips">${Object.entries(g).map(([id,o])=>`<span class="chip${CM[id].gm?' gm':''}">${CM[id].nm}×${o.n} <small>${[...o.ms].map(m=>m+'月').join('・')}</small></span>`).join('')}</div>${top.length?`<p class="hint">収穫額が大きかった作物：${top.map(([n,v])=>`${n} ${yen(v)}`).join('、')}</p>`:''}</div>`}
+ return h}
+function showFinal(){const b=Math.max(0,...S.years.map(y=>y?y.s:0)),Y3=S.years[S.over?Math.max(0,S.years.length-1):YEARS-1],inc=Y3?Y3.p:0,[t,td]=titleOf(inc),sty=ST(),nw=S.cash+arSum()-S.loan-(S.years[YEARS-1]?.tax||0),sub=!S.over&&nw<0?'（借金頼み）':'';
+ const txt=`#農家になろう で${S.over?`${yr(S.t-1)}年目まで`:'5年間'}農業経営してみた！\n場所：${REG().sh}／スタイル：${sty.nm}\n称号：${t}${sub}\n5年目の農業所得：${f1(inc)}万円\n最高年商：${f1(b)}万円\n自己資金${f1(S.own)}万円→5年後の純資産：${f1(S.cash+arSum()-S.loan-(S.years[YEARS-1]?.tax||0))}万円\n畑：${ha(S.plots.length)}（地域の信用 Lv.${lvl()}）\nフォロワー：${Math.round(S.fol).toLocaleString('ja-JP')}人／常連さん：${Math.round(S.fans)}人`;
+ open(`<h3>${S.over?'経営終了':'5年間の経営、おつかれさま！'}</h3><p>${REG().nm}・${sty.nm}</p><div class="title">${t}${sub}</div><p>${td}。${S.over?'':`5年目の農業所得 <b>${yen(inc)}</b>`}</p><p style="margin-top:14px"><b>年ごとの売上と所得</b></p><div class="legend"><span><i style="background:var(--leaf)"></i>売上</span><span><i style="background:var(--tomato)"></i>所得（売上−経費）</span></div><div class="fig" style="min-height:240px"><svg id="fc" role="img" aria-label="年ごとの売上と所得の推移"></svg></div>${analysisHtml()}${plantHtml()}<table class="rows"><tr class="hd"><td>称号の基準（5年目の農業所得）</td><td></td></tr>${RANKS.map(r=>`<tr${!S.over&&rankOf(inc)===r?' class="sum"':''}><td>${r[1]}</td><td>${r[0]<-1e8?'0万円未満':r[0]+'万円以上'}</td></tr>`).join('')}</table>${sub?'<p class="hint">借入を差し引いた純資産がマイナスなので「借金頼み」が付きました。</p>':''}<table class="rows">${S.years.map((y,i)=>y?`<tr><td>${i+1}年目</td><td>売上 ${yen(y.s)}／所得 ${yen(y.p)}</td></tr>`:'').join('')}<tr class="sum"><td>畑の広さ</td><td>${ha(S.plots.length)}（${S.plots.length}区画）</td></tr><tr><td>手元資金</td><td>${yen(S.cash)}</td></tr><tr><td>入金待ち（売掛金）</td><td>${yen(arSum())}</td></tr>${S.loan?`<tr><td>借入残高</td><td>${yen(-S.loan)}</td></tr>`:''}${S.taxDue||S.years[YEARS-1]?.tax?`<tr><td>来年3月の税金</td><td>${yen(-(S.years[YEARS-1]?.tax||0))}</td></tr>`:''}<tr><td>最初の自己資金</td><td>${yen(S.own)}</td></tr><tr><td>毎月の生活費（最後の設定）</td><td>${yen(S.living??LIVING)}</td></tr><tr class="sum"><td>純資産（手元に残るお金）</td><td>${yen(S.cash+arSum()-S.loan-(S.years[YEARS-1]?.tax||0))}</td></tr></table><p><b>SNSでシェア</b></p><textarea id="share" readonly>${txt}</textarea><div class="btns"><button class="btn" data-act="copy">コピーする</button><button class="btn ghost" data-act="again">もう一度遊ぶ</button></div>`);requestAnimationFrame(drawFinal)}
+function drawFinal(){const s=$('fc');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;const Y=S.years.map((y,i)=>y?{i,s:y.s,p:y.p}:null).filter(Boolean);if(!Y.length){s.innerHTML='';return}
+ const L=50,R=24,T=26,B=30,iw=W-L-R,ih=H-T-B;let mx=Math.max(10,...Y.map(y=>y.s)),mn=Math.min(0,...Y.map(y=>y.p));
+ const raw=(mx-mn)/4,p10=10**Math.floor(Math.log10(raw)),stp=[1,2,5,10].map(k=>k*p10).find(k=>k>=raw);mx=Math.ceil(mx/stp)*stp;mn=Math.floor(mn/stp)*stp;
+ const y=v=>T+ih*(mx-v)/(mx-mn),x=k=>Y.length===1?L+iw/2:L+iw*k/(Y.length-1);let o='';
+ for(let v=mn;v<=mx+1e-9;v+=stp)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===0?'stroke-width="2"':''}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--sub)">${f1(v)}</text>`;
+ o+=`<text x="${L}" y="12" font-size="12" fill="var(--sub)">万円</text>`;
+ const ln=(k,c)=>`<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${Y.map((d,j)=>`${x(j)},${y(d[k])}`).join(' ')}"/>`;
+ o+=ln('s','var(--leaf)')+ln('p','var(--tomato)');
+ Y.forEach((d,j)=>{const a=j===0?'start':j===Y.length-1?'end':'middle';o+=`<circle cx="${x(j)}" cy="${y(d.s)}" r="5" fill="var(--leaf)"/><circle cx="${x(j)}" cy="${y(d.p)}" r="5" fill="var(--tomato)"/><text x="${x(j)}" y="${y(d.s)-10}" text-anchor="${a}" font-size="13" font-weight="700" fill="var(--leaf)">${f1(d.s)}</text><text x="${x(j)}" y="${y(d.p)+20<=H-B-4?y(d.p)+20:y(d.p)-10}" text-anchor="${a}" font-size="13" font-weight="700" fill="var(--tomato)">${f1(d.p)}</text><text x="${x(j)}" y="${H-8}" text-anchor="${a}" font-size="12" fill="var(--sub)">${d.i+1}年目</text>`});
+ s.innerHTML=o}
+
+/* actions */
+let resetArm=0;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,i=+b.dataset.i;
+ if(a==='close')return close();
+ if(a==='go'){if(!S.started)return showRegions();if(S.over||S.t>=MONTHS)return showFinal();return step()}
+ if(a==='final')return showFinal();
+ if(a==='styles')return showStyles();
+ if(a==='regions')return showRegions();
+ if(a==='region'){pickRegion=b.dataset.r;if(S&&!S.started)S.region=pickRegion;cfg.plots=Math.min(cfg.plots,REG().max||8);return showStyles()}
+ if(a==='style'){pickStyle=b.dataset.s;return showPlans()}
+ if(a==='preset'){cfg={...PRESETS.find(p=>p.id===b.dataset.p).c};return showPlans()}
+ if(a==='cfg'){const k=b.dataset.k;if(b.dataset.v!==undefined)cfg[k]=+b.dataset.v;else{const d=+b.dataset.d,lim={loan:[0,1000,100],plots:[2,Math.min(8,REG().max||8),1],houses:[0,2,1],parts:[0,3,1]}[k];cfg[k]=Math.max(lim[0],Math.min(lim[1],cfg[k]+d*lim[2]))}cfg.houses=Math.min(cfg.houses,cfg.plots);const y=$('box').scrollTop;showPlans();$('box').scrollTop=y;return}
+ if(a==='open'){if(cfgSum().cash<0)return toast('お金が足りません');S=fresh(cfg,pickStyle);S.region=pickRegion;applyRegion(S.region);save();render();close();return toast('開業しました。区画をタップして植え付けよう')}
+ if(a==='again'){close();S.started=false;return showRegions()}
+ if(a==='copy'){const ta=$('share');try{navigator.clipboard.writeText(ta.value).then(()=>toast('コピーしました'),()=>{ta.select();toast('選択したので、長押しでコピーしてね')})}catch(err){ta.select();toast('選択したので、長押しでコピーしてね')}return}
+ if(a==='reset'){if(!resetArm){resetArm=1;b.textContent='本当にやり直す？（もう一度タップ）';setTimeout(()=>{resetArm=0;b.textContent='はじめからやり直す'},4000);return}resetArm=0;b.textContent='はじめからやり直す';S=fresh(PRESETS[0].c,'kanko');S.started=false;save();render();return showRegions()}
+ if(!S.started)return showRegions();
+ if(a==='plot')return openPlot(i);
+ if(a==='fert'){S.fert=b.dataset.v;save();const y=$('box').scrollTop;openPlot(i);$('box').scrollTop=y;return}
+ if(a==='td'||a==='tdall'){const ps=a==='td'?[S.plots[i]]:S.plots.filter(needTD),k=tdCost()*ps.length;if(S.cash-k<-300)return toast('資金が足りません');ps.forEach(p=>p.td=1);S.cash-=k;S.pend+=k;close();toast(`${ps.length}区画に追肥しました（−${f1(k)}万円）`)}
+ if(a==='plant'){const c=CM[b.dataset.id],p=S.plots[i],fz=curFert(),k=c.gm?seedCost(c):fertCost(c,p,fz);if(S.cash-k<-300)return toast('資金が足りません');const f=FAM[c.id];p.c=c.id;p.a=0;p.td=0;p.f=c.gm?null:fz;p.d=(f&&f[0]===p.last?f[1]:1)*(c.gm?1:(p.soil??1)*FERT[fz].y)*(c.late&&c.late.m.includes(mon(S.t))?c.late.y:1);if(!c.gm){p.soil=Math.min(p.soil??1,1);p.vetch=0}(S.plog=S.plog||[]).push({t:S.t,id:c.id});S.cash-=k;S.pend+=k;close();toast(`${c.nm}を植えました（−${f1(k)}万円）${!c.gm&&f&&f[0]===p.last?'。連作障害で収量ダウン':''}`)}
+ else if(a==='clear'){const p=S.plots[i];p.last=FAM[p.c]?FAM[p.c][0]:null;p.c=null;p.a=0;p.d=1;close()}
+ else if(a==='house'){const need=HOUSE-Math.min(HOUSE*.75,hattenLeft());if(S.cash<need)return toast(`資金が足りません（${f1(need)}万円必要）`);const[pay,sb]=payElig(HOUSE);S.cash-=pay;S.inv+=pay;S.plots[i].h=1;close();toast(`ハウスが完成しました${sb?`（補助${f1(sb)}万円）`:''}`)}
+ else if(a==='ch'){const k=b.dataset.k,c=CH.find(x=>x.k===k);if(c&&c.lock&&c.lock())return toast(c.k!=='net'&&!S.truck?`${c.nm}には軽トラが必要です`:`${c.nm}はまだ解禁されていません`);S.ch[k]=!S.ch[k]}
+ else if(a==='sns')S.sns=!S.sns;
+ else if(a==='part+')S.parts=Math.min(6,S.parts+1);
+ else if(a==='part-')S.parts=Math.max(0,S.parts-1);
+ else if(a==='rent'){const k=10*ST().rentX;if(S.plots.length>=maxPlots())return toast('地域の信用を上げると、もっと借りられます');if(S.cash<k)return toast('資金が足りません');S.cash-=k;S.inv+=k;S.plots.push({h:0,c:null,a:0,d:1});toast(`農地を1区画借りました（${ha(S.plots.length)}）`)}
+ else if(a==='loan'){if(S.loan>=LOANMAX)return;S.loan+=100;S.cash+=100;S.loanIn+=100;toast('青年等就農資金を100万円借りました（無利子）')}
+ else if(a==='liv'){S.living=Math.max(8,Math.min(30,(S.living??LIVING)+(+b.dataset.d)))}
+ else if(a==='mach'){const x=MACH.find(y=>y.k===b.dataset.k),need=x.p-Math.min(x.p*.75,hattenLeft());if(S.cash<need)return toast(`資金が足りません（${f1(need)}万円必要）`);const[pay,sb]=payElig(x.p);S.cash-=pay;S.inv+=pay;M_()[x.k]=1;toast(`${x.nm}を導入しました${sb?`（補助${f1(sb)}万円）`:''}`)}
+ else if(a==='buy'){const k=b.dataset.k,v=+b.dataset.v,it=(k==='tractor'?TRC:TRK)[v],el=k==='tractor',need=el?it.p-Math.min(it.p*.75,hattenLeft()):it.p;if(S.cash<need)return toast(`資金が足りません（${f1(need)}万円必要）`);const[pay,sb]=el?payElig(it.p):[it.p,0];S.cash-=pay;S.inv+=pay;S[k]=v;toast(`${it.nm}の${k==='tractor'?'トラクター':'軽トラ'}を導入しました${sb?`（補助${f1(sb)}万円）`:''}`)}
+ save();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function start(data){S=(data&&data.v===4&&data.started)?data:loadLS();if(!S){S=fresh(PRESETS[0].c,'kanko');S.started=false}if(S.region)pickRegion=S.region;applyRegion(S.started?(S.region||'kanto'):pickRegion);render();if(!S.started)showRegions()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body></html>
