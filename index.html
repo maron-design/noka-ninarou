@@ -237,6 +237,8 @@ const DEF={yld:1,ja:1,cst:1,dir:1,fanX:1,folX:1,dis:1,chCap:1,snsLab:1,netAt:500
 const REGIONS=[
 {id:'kanto',nm:'関東の近郊農村（埼玉・所沢）',sh:'所沢',icon:'satoimo',d:'首都圏に近い畑作地帯。里芋・にんじん・ほうれん草などの露地野菜が得意で、直売所も多い標準的な条件。',cr:{}},
 {id:'city',nm:'都市農業（東京）',sh:'東京',icon:'komatsuna',d:'住宅地の中の畑。広げられるのは10区画まで、地代も約3倍。そのかわり直売・マルシェ・収穫体験は高く売れて、お客さんも集まりやすい。',max:10,rent:3,ch:1.6,dir:1.15,fans:1.5,taiken:1.5,cr:{komatsuna:{p:1.1},spinach:{p:1.1},baby:{p:1.1}}},
+{id:'kansai',nm:'関西の近郊農村（京都・兵庫）',sh:'関西',icon:'negi',d:'京野菜や淡路島の玉ねぎなどブランド野菜の産地。九条ねぎ・賀茂なす・淡路島玉ねぎが高く売れ、大阪・京都の消費地にも近く直販が強い。関東より少し暖かく、台風はやや多め。',rent:1.2,ch:1.2,dir:1.05,taiken:1.2,ev:{typhoon:1.3},
+ cr:{negi:{nm:'ねぎ（九条ねぎ）',p:1.3},nasu:{nm:'なす（賀茂なす）',y:.8,p:1.6},tamanegi:{nm:'玉ねぎ（淡路島）',p:1.25},lettuce:{plant:[3,4,8,9,10]},spinach:{plant:[2,3,9,10,11,12]}}},
 {id:'hokkaido',nm:'北海道（十勝）',sh:'十勝',icon:'jaga',d:'広くて安い畑。大型トラクターやポテトハーベスターなど北海道ならではの大型機械をそろえるほど、少ない人数で広く回せる。じゃがいも・玉ねぎ・かぼちゃ・とうもろこしがよく取れて、夏のメロンも高く売れる。11〜3月は露地で作れず、ハウスの暖房費は2倍。近くにお客さんが少なく直販は弱め。',rent:.5,maxPlus:8,ch:.6,heat:2,taiken:.6,winter:[11,12,1,2,3],ev:{typhoon:.3,frost:.5},
  cr:{satoimo:{no:1},satsuma:{no:1},crotalaria:{no:1},vetch:{no:1},negi:{plant:[5],grow:4,harv:2},jaga:{plant:[4,5],grow:3,harv:1,y:1.5,p:.9},tamanegi:{plant:[4,5],grow:4,harv:1,y:1.3},kabocha:{plant:[5,6],y:1.3,p:1.1},corn:{plant:[5,6],y:1.2},edamame:{plant:[5,6]},carrot:{plant:[4,5,6,7],y:1.1},daikon:{plant:[4,5,6,7,8],y:1.1},cabbage:{plant:[4,5,6,7],y:1.1},broccoli:{plant:[4,5,6,7],y:1.1},lettuce:{plant:[4,5,6,7,8]},spinach:{plant:[4,5,8,9]},komatsuna:{plant:[4,5,6,7,8,9]},nasu:{plant:[6],y:.8},kyuri:{plant:[6],y:.9},piman:{plant:[6],y:.85},tomato:{plant:[4,5]},ichigo:{plant:[5],grow:2,harv:4,p:1.2},melon:{plant:[4,5],p:1.25},herb:{plant:[5,6]},baby:{plant:[3,4,5,6,7,8,9,10]},oat:{plant:[4,5,8]},sorghum:{plant:[6,7]}}},
 {id:'kyushu',nm:'九州（鹿児島）',sh:'鹿児島',icon:'satsuma',d:'暖かく、冬も露地で野菜が作れる。春の新じゃが・さつまいも・里芋が得意で、ハウスの暖房費は半分。そのかわり台風がよく来る。',rent:.7,ch:.8,heat:.5,ev:{typhoon:1.8,heat:1.2,frost:.3},
@@ -244,7 +246,7 @@ const REGIONS=[
 let pickRegion='kanko'.replace('kanko','kanto');
 const REG=()=>REGIONS.find(r=>r.id===((S&&S.region)||pickRegion))||REGIONS[0];
 const BASE=JSON.parse(JSON.stringify(CROPS));
-const applyRegion=rid=>{const R=REGIONS.find(r=>r.id===rid)||REGIONS[0];CROPS.forEach((c,i)=>{for(const k of Object.keys(c))if(!(k in BASE[i]))delete c[k];Object.assign(c,JSON.parse(JSON.stringify(BASE[i])));const o=R.cr[c.id]||{};if(o.no)c.no=1;if(o.plant)c.plant=o.plant;if(o.grow)c.grow=o.grow;if(o.harv)c.harv=o.harv;if(o.y)c.kg=Math.round(c.kg*o.y);if(o.p)c.pr=Math.round(c.pr*o.p);if(R.winter&&!c.house)c.plant=c.plant.filter(m=>!R.winter.includes(m));if(!c.plant.length)c.no=1})};
+const applyRegion=rid=>{const R=REGIONS.find(r=>r.id===rid)||REGIONS[0];CROPS.forEach((c,i)=>{for(const k of Object.keys(c))if(!(k in BASE[i]))delete c[k];Object.assign(c,JSON.parse(JSON.stringify(BASE[i])));const o=R.cr[c.id]||{};if(o.no)c.no=1;if(o.nm)c.nm=o.nm;if(o.plant)c.plant=o.plant;if(o.grow)c.grow=o.grow;if(o.harv)c.harv=o.harv;if(o.y)c.kg=Math.round(c.kg*o.y);if(o.p)c.pr=Math.round(c.pr*o.p);if(R.winter&&!c.house)c.plant=c.plant.filter(m=>!R.winter.includes(m));if(!c.plant.length)c.no=1})};
 const ST=()=>{const o={...DEF,...(STYLES.find(s=>s.id===S.style)||{})},R=REG();o.chCap*=R.ch||1;o.dir*=R.dir||1;o.ja*=R.ja||1;o.fanX*=R.fans||1;o.rentX*=R.rent||1;return o};
 const PRESETS=[
 {id:'A',nm:'小さく堅実に',icon:'satoimo',c:{own:300,plots:4,houses:0,tractor:1,truck:1,parts:0,loan:200,living:15}},
@@ -377,7 +379,7 @@ $('kpis').innerHTML=[
  [L>C?'neg':'','人手（必要／あり）',`${L} ／ ${C}`]
 ].map(([c,l,v])=>`<div class="kpi ${c}"><span>${l}</span><b>${v}</b></div>`).join('');
 $('cash').textContent=yen(S.cash);$('cashBox').classList.toggle('neg',S.cash<0);
-$('go').textContent=!st?'農家スタイルを選ぶ':done?'結果を見る':`1か月 営業する（${m}月）`;
+$('go').textContent=!st?'場所を選ぶ':done?'結果を見る':`1か月 営業する（${m}月）`;
 $('chs').innerHTML=`<div class="row"><div class="tx"><b>JA出荷</b><small>基準の価格${sty.ja!==1?`×${sty.ja}`:''}。量の上限なし。いつでも使える</small></div><span class="cnt">常時</span></div>`+CH.map(c=>{const lk=c.lock&&c.lock();return `<div class="row"><div class="tx"><b>${c.nm}${lk?lockTxt(c):''}</b><small>${c.d()}${lk?'':`。今の上限：JA価格で月${f1(c.cap())}万円分`}</small></div><button class="sw${lk?' lock':''}" data-act="ch" data-k="${c.k}" aria-pressed="${!lk&&S.ch[c.k]}" aria-label="${c.nm}"></button></div>`}).join('')
  +(sty.taiken?`<div class="row"><div class="tx"><b>収穫体験</b><small>人手1。収穫中の区画があると体験料が入る（常連さんが多いほど増える）。常連さんが毎月+8人</small></div><button class="sw" data-act="ch" data-k="taiken" aria-pressed="${!!S.ch.taiken}" aria-label="収穫体験"></button></div>`:'');
 const nx=LV[lv+1],pv=nx?Math.min(100,(S.trust-LV[lv])/(nx-LV[lv])*100):100;
