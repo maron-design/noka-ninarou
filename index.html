@@ -115,7 +115,7 @@ svg text{paint-order:stroke;stroke:var(--card);stroke-width:3px}
 .meter i{display:block;height:100%;background:var(--leaf)}
 .meter.over i{background:var(--tomato)}
 </style>
-<div class="panel"><h2>販路</h2><div id="chs"></div><p class="hint">高く売れる販路から順に売り、上限を超えた分と売れ残りはJA出荷（基準の価格）に回ります。</p></div>
+<div class="panel"><h2>販路</h2><div id="chs"></div><p class="hint">高く売れる販路から順に売り、残りをJA出荷へ。JAの規格に合わない分と売れ残りは加工・業務用（オフなら廃棄）に回ります。</p></div>
 <div class="panel"><h2>経営</h2><div id="mgmt"></div></div>
 
 <style>
@@ -128,7 +128,7 @@ svg text{paint-order:stroke;stroke:var(--card);stroke-width:3px}
 <li>「1か月 営業する」で月が進み、収穫・販売・経費が計算される</li>
 <li>直売所やマルシェ、ネット通販は高く売れるけれど量に上限がある。常連さんとSNSのフォロワーを育てよう</li>
 <li>人手が足りないと収穫量が落ちる。パートやトラクターで人手を増やすか、管理機・ハーベスターなどの機械で作業そのものを減らす</li>
-<li>売上の入金は販路で時期が違う。JA出荷は2か月後（規格外品15%は出荷できない）、直売所・飲食店・通販は翌月、マルシェと収穫体験はその場で現金</li>
+<li>売上の入金は販路で時期が違う。JA出荷は2か月後（規格外は出荷できず、加工・業務用に安く回る）、直売所・飲食店・通販は翌月、マルシェと収穫体験はその場で現金</li>
 <li>毎月の生活費（開業準備で8〜30万円から選び、開業後も変えられる）が手元資金から出ていく。新規就農者向けの経営開始資金（年165万円）と、無利子の青年等就農資金が使える</li>
 <li>2月で1年を締めて、3月に所得税・住民税を払う。同じ科の野菜を続けて植えると連作障害で収量が落ちる</li>
 <li>植えるときに元肥（化成肥料・堆肥＋有機肥料・減肥）を選ぶ。なす・きゅうり・ピーマン・トマト・いちごは、収穫期に追肥しないと収量が落ちていく</li>
@@ -265,7 +265,8 @@ const CH=[
 {k:'net',nm:'ネット通販',mu:()=>ST().netMu*ST().dir,d:()=>`約${f1(ST().netMu*ST().dir)}倍（送料・資材15%）。フォロワー${ST().netAt}人で解禁`,cap:()=>Math.min(50,S.fol*.04),lock:()=>!S.netU}];
 const lockTxt=c=>c.k!=='net'&&!S.truck?'（軽トラが必要）':'（未解禁）';
 const ORDER=['marche','net','rest','choku'];
-const LAG={'JA出荷':2,'直売所':1,'飲食店に直販':1,'ネット通販':1,'マルシェ':0,'収穫体験料':0};
+const NOJA=['herb','baby'];
+const LAG={'JA出荷':2,'加工・業務用':1,'直売所':1,'飲食店に直販':1,'ネット通販':1,'マルシェ':0,'収穫体験料':0};
 const FAM={satoimo:['サトイモ科',.7],nasu:['ナス科',.8],tomato:['ナス科',.8],piman:['ナス科',.8],jaga:['ナス科',.8],kyuri:['ウリ科',.8],kabocha:['ウリ科',.8],melon:['ウリ科',.8],cabbage:['アブラナ科',.8],broccoli:['アブラナ科',.8],daikon:['アブラナ科',.8],komatsuna:['アブラナ科',.8],edamame:['マメ科',.8]};
 const LIVING=15,GRANT=82.5,LOANMAX=1000;
 const arSum=()=>S.ar.reduce((a,x)=>a+x.amt,0);
@@ -380,7 +381,8 @@ $('kpis').innerHTML=[
 ].map(([c,l,v])=>`<div class="kpi ${c}"><span>${l}</span><b>${v}</b></div>`).join('');
 $('cash').textContent=yen(S.cash);$('cashBox').classList.toggle('neg',S.cash<0);
 $('go').textContent=!st?'場所を選ぶ':done?'結果を見る':`1か月 営業する（${m}月）`;
-$('chs').innerHTML=`<div class="row"><div class="tx"><b>JA出荷</b><small>基準の価格${sty.ja!==1?`×${sty.ja}`:''}。量の上限なし。いつでも使える</small></div><span class="cnt">常時</span></div>`+CH.map(c=>{const lk=c.lock&&c.lock();return `<div class="row"><div class="tx"><b>${c.nm}${lk?lockTxt(c):''}</b><small>${c.d()}${lk?'':`。今の上限：JA価格で月${f1(c.cap())}万円分`}</small></div><button class="sw${lk?' lock':''}" data-act="ch" data-k="${c.k}" aria-pressed="${!lk&&S.ch[c.k]}" aria-label="${c.nm}"></button></div>`}).join('')
+$('chs').innerHTML=`<div class="row"><div class="tx"><b>JA出荷</b><small>基準の価格${sty.ja!==1?`×${sty.ja}`:''}。共選の規格が厳しく、規格外（ふだん15%前後。人手不足・追肥なし・減肥で増える）は出荷できない。ハーブ・ベビーリーフは取り扱いなし。入金は2か月後</small></div><button class="sw" data-act="ch" data-k="ja" aria-pressed="${S.ch.ja!==false}" aria-label="JA出荷"></button></div>
+<div class="row"><div class="tx"><b>加工・業務用</b><small>漬物・惣菜などの業者向け。JA価格の35%と安いが、規格外や売れ残りも引き取ってくれる。オフにすると売れ残りは廃棄</small></div><button class="sw" data-act="ch" data-k="kako" aria-pressed="${S.ch.kako!==false}" aria-label="加工・業務用"></button></div>`+CH.map(c=>{const lk=c.lock&&c.lock();return `<div class="row"><div class="tx"><b>${c.nm}${lk?lockTxt(c):''}</b><small>${c.d()}${lk?'':`。今の上限：JA価格で月${f1(c.cap())}万円分`}</small></div><button class="sw${lk?' lock':''}" data-act="ch" data-k="${c.k}" aria-pressed="${!lk&&S.ch[c.k]}" aria-label="${c.nm}"></button></div>`}).join('')
  +(sty.taiken?`<div class="row"><div class="tx"><b>収穫体験</b><small>人手1。収穫中の区画があると体験料が入る（常連さんが多いほど増える）。常連さんが毎月+8人</small></div><button class="sw" data-act="ch" data-k="taiken" aria-pressed="${!!S.ch.taiken}" aria-label="収穫体験"></button></div>`:'');
 const nx=LV[lv+1],pv=nx?Math.min(100,(S.trust-LV[lv])/(nx-LV[lv])*100):100;
 const rentC=10*sty.rentX;const rentM=.2*(REG().rent||1);
@@ -450,17 +452,20 @@ function step(){
  const kinds=new Set(S.plots.filter(p=>p.c).map(p=>p.c)).size;
  if(Math.random()<.5){const ok=EVENTS.filter(e=>e.ok(m)),W=e=>e.w*(e.k?((REG().ev||{})[e.k]??1):1);const tw=ok.reduce((a,e)=>a+W(e),0);let r=Math.random()*tw;for(const e of ok){r-=W(e);if(r<=0){R.ev=e.f(R);break}}}
  R.msg=R.msg.filter(Boolean);
- let V=0,hc=0;
+ let V=0,hc=0,Vng=0,Qw=0;
  S.plots.forEach(p=>{if(!p.c)return;const c=CM[p.c];p.a++;
   if(TD.includes(c.id)&&p.a===c.grow&&!p.td)R.msg.push(`${c.nm}がもうすぐ収穫期。追肥どきです。`);
-  if(p.a>c.grow){hc++;const hk=p.a-c.grow,tf=TD.includes(c.id)&&!p.td?Math.max(.5,1-.15*(hk-1)):1;if(tf<1&&hk===2)R.msg.push(`追肥していない${c.nm}の収量が落ちてきた。`);if(p.f==='c')S.fans+=1.5*st.fanX;const kg=c.kg/c.harv*p.d*lf*st.yld*tf,v=kg*c.pr*(.85+Math.random()*.35)*R.gm/1e4;V+=v;const hv=R.harv[c.nm]||(R.harv[c.nm]={kg:0,v:0});hv.kg+=kg;hv.v+=v}
+  if(p.a>c.grow){hc++;const hk=p.a-c.grow,tf=TD.includes(c.id)&&!p.td?Math.max(.5,1-.15*(hk-1)):1;if(tf<1&&hk===2)R.msg.push(`追肥していない${c.nm}の収量が落ちてきた。`);if(p.f==='c')S.fans+=1.5*st.fanX;const kg=c.kg/c.harv*p.d*lf*st.yld*tf,v=kg*c.pr*(.85+Math.random()*.35)*R.gm/1e4;V+=v;if(NOJA.includes(c.id))Vng+=v;Qw+=v*((lf<1?.1:0)+(p.f==='l'?.08:0)+(TD.includes(c.id)&&!p.td?.08:0));const hv=R.harv[c.nm]||(R.harv[c.nm]={kg:0,v:0});hv.kg+=kg;hv.v+=v}
   if(p.a>=c.grow+c.harv){if(c.gm){p.soil=Math.min(1.15,Math.max(p.soil??1,1)+c.boost);p.last=null;if(c.vetch)p.vetch=1;R.msg.push(`${c.nm}を畑に鋤き込んだ。地力が${Math.round(p.soil*100)}%に回復し、連作障害もリセット。`)}else{p.soil=Math.max(.8,Math.min(1.1,(p.soil??1)+(FERT[p.f]?FERT[p.f].soil:-.04)));p.last=FAM[c.id]?FAM[c.id][0]:null;R.msg.push(`${c.nm}の収穫が終わり、区画が空きました（地力${Math.round(p.soil*100)}%）。`)}p.c=null;p.a=0;p.d=1}});
  let rest=V;
  for(const k of ORDER){const c=CH.find(x=>x.k===k);if(!S.ch[k]||(c.lock&&c.lock())||rest<=0)continue;const q=Math.min(rest,c.cap());rest-=q;R.sales[c.nm]=q*c.mu();
   if(k==='net'){R.cost['送料・資材']=q*c.mu()*.15;S.fol+=5}
   if(k==='marche')S.fans+=(6+q*.8)*st.fanX;
   if(k==='choku')S.fans+=2*st.fanX}
- if(rest>0.01)R.sales['JA出荷']=rest*st.ja*.85;
+ if(rest>0.01){const ng=V>0?rest*Vng/V:0,ok=rest-ng;let left=ng;
+  const kk=Math.min(.6,Math.max(.05,.15+(V>0?Qw/V:0)+(S.style==='yuki'?.1:0)-(S.style==='kanko'?.05:0)));R.kik=kk;
+  if(S.ch.ja!==false&&ok>0){R.sales['JA出荷']=ok*(1-kk)*st.ja;left+=ok*kk}else left+=ok;
+  if(left>0.01){if(S.ch.kako!==false)R.sales['加工・業務用']=left*.35;else{R.waste=left;R.msg.push(`売り先がなく、約${yen(left)}分（JA価格換算）の野菜を廃棄した。`)}}}
  if(S.ch.marche&&V>0)R.cost['マルシェ出店料']=2;
  if(st.taiken&&S.ch.taiken){if(hc>0){R.sales['収穫体験料']=Math.min(25,3+S.fans*.06+hc)*(REG().taiken||1);R.cost['体験の保険・資材']=1;S.fans+=8}else R.msg.push('収穫中の区画がなく、今月は収穫体験を開けなかった。')}
  if(st.variety&&kinds>=3){S.fans+=kinds>=5?8:4;if(kinds>=5&&Math.random()<.3)R.msg.push(`${kinds}品目が並ぶ畑が評判に。常連さんが増えている。`)}
@@ -538,7 +543,7 @@ function showResult(R){R.msg=[...new Set(R.msg)];const rows=o=>Object.entries(o)
  R.msg.forEach(x=>h+=`<div class="ev info">${x}</div>`);
  if(R.lf<1)h+=`<div class="ev bad">人手不足で、収穫量が${Math.round(R.lf*100)}%に減った。</div>`;
  h+=`<p><b>収穫：</b>${hv.length?hv.map(([n,x])=>`${n} ${Math.round(x.kg).toLocaleString('ja-JP')}kg`).join('、'):'今月の収穫はなし'}</p>`;
- h+=`<table class="rows"><tr class="hd"><td>売上（販路別）</td><td></td></tr>${rows(R.sales)}<tr class="sum"><td>売上 合計</td><td>${yen(R.S)}</td></tr><tr class="hd"><td>経費</td><td></td></tr>${rows(R.cost)}<tr class="sum"><td>経費 合計</td><td>${yen(R.C)}</td></tr><tr class="tot"><td>今月の所得</td><td style="color:${R.P<0?'var(--tomato)':'var(--leaf)'}">${yen(R.P)}</td></tr></table><table class="rows"><tr class="hd"><td>お金の動き（手元資金）</td><td></td></tr><tr><td>売上の入金（前月までの売掛金）</td><td>${yen(R.recv)}</td></tr><tr><td>現金売上（マルシェ・体験）</td><td>${yen(R.now)}</td></tr><tr><td>経費の支払い</td><td>${yen(-R.C)}</td></tr><tr><td>生活費</td><td>${yen(-R.living)}</td></tr>${R.grant?`<tr><td>経営開始資金（半年分）</td><td>${yen(R.grant)}</td></tr>`:''}${R.sub?`<tr><td>補助金</td><td>${yen(R.sub)}</td></tr>`:''}${R.tax?`<tr><td>所得税・住民税（確定申告）</td><td>${yen(-R.tax)}</td></tr>`:''}${R.inv?`<tr><td>設備投資</td><td>${yen(-R.inv)}</td></tr>`:''}${R.loanIn?`<tr><td>借入（青年等就農資金）</td><td>${yen(R.loanIn)}</td></tr>`:''}<tr class="sum"><td>手元資金</td><td>${yen(S.cash)}</td></tr></table>${R.S-R.now>0.05?`<p class="hint">今月の売上のうち ${yen(R.S-R.now)} は入金待ち（JA出荷は2か月後、直売所・飲食店・通販は翌月）。JA出荷は規格外品15%を除いた額です。</p>`:''}`;
+ h+=`<table class="rows"><tr class="hd"><td>売上（販路別）</td><td></td></tr>${rows(R.sales)}<tr class="sum"><td>売上 合計</td><td>${yen(R.S)}</td></tr><tr class="hd"><td>経費</td><td></td></tr>${rows(R.cost)}<tr class="sum"><td>経費 合計</td><td>${yen(R.C)}</td></tr><tr class="tot"><td>今月の所得</td><td style="color:${R.P<0?'var(--tomato)':'var(--leaf)'}">${yen(R.P)}</td></tr></table><table class="rows"><tr class="hd"><td>お金の動き（手元資金）</td><td></td></tr><tr><td>売上の入金（前月までの売掛金）</td><td>${yen(R.recv)}</td></tr><tr><td>現金売上（マルシェ・体験）</td><td>${yen(R.now)}</td></tr><tr><td>経費の支払い</td><td>${yen(-R.C)}</td></tr><tr><td>生活費</td><td>${yen(-R.living)}</td></tr>${R.grant?`<tr><td>経営開始資金（半年分）</td><td>${yen(R.grant)}</td></tr>`:''}${R.sub?`<tr><td>補助金</td><td>${yen(R.sub)}</td></tr>`:''}${R.tax?`<tr><td>所得税・住民税（確定申告）</td><td>${yen(-R.tax)}</td></tr>`:''}${R.inv?`<tr><td>設備投資</td><td>${yen(-R.inv)}</td></tr>`:''}${R.loanIn?`<tr><td>借入（青年等就農資金）</td><td>${yen(R.loanIn)}</td></tr>`:''}<tr class="sum"><td>手元資金</td><td>${yen(S.cash)}</td></tr></table>${R.S-R.now>0.05?`<p class="hint">今月の売上のうち ${yen(R.S-R.now)} は入金待ち（JA出荷は2か月後、直売所・飲食店・通販は翌月）。${R.sales['JA出荷']?`JA出荷は規格外（今月${Math.round((R.kik||.15)*100)}%）を除いた額です。`:''}${R.sales['加工・業務用']?'規格外や売れ残りは加工・業務用に回しました。':''}</p>`:''}`;
  if(R.ye>=0){const Y=S.years[R.ye];h+=`<div class="ev good">${R.ye+1}年目の決算：売上 ${yen(Y.s)}／所得 ${yen(Y.p)}${Y.p>0?'。黒字で地域の信用がアップ':''}</div><table class="rows"><tr class="hd"><td>確定申告（概算・ゲーム用に簡略化）</td><td></td></tr><tr><td>年間の所得（売上−経費）</td><td>${yen(Y.p)}</td></tr><tr><td>減価償却（機械・軽トラ・ハウス）</td><td>${yen(-R.tx.dep)}</td></tr><tr><td>青色申告特別控除</td><td>${yen(-65)}</td></tr><tr><td>基礎控除</td><td>${yen(-58)}</td></tr><tr class="sum"><td>所得税・住民税</td><td>${yen(R.tx.tax)}</td></tr></table><p class="hint">${R.tx.tax<=0?'課税所得がないので税金はかかりません。':S.t<36?'税金は3月に支払います。':'5年目の税金は来年3月の支払いです。'}</p>`}
  if(S.over)h+=`<div class="ev bad">手元資金が −300万円を下回り、資金ショート…。</div>`;
  const end=S.over||S.t>=MONTHS;
@@ -621,7 +626,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='plant'){const c=CM[b.dataset.id],p=S.plots[i],fz=curFert(),k=c.gm?seedCost(c):fertCost(c,p,fz);if(S.cash-k<-300)return toast('資金が足りません');const f=FAM[c.id];p.c=c.id;p.a=0;p.td=0;p.f=c.gm?null:fz;p.d=(f&&f[0]===p.last?f[1]:1)*(c.gm?1:(p.soil??1)*FERT[fz].y)*(c.late&&c.late.m.includes(mon(S.t))?c.late.y:1);if(!c.gm){p.soil=Math.min(p.soil??1,1);p.vetch=0}(S.plog=S.plog||[]).push({t:S.t,id:c.id});S.cash-=k;S.pend+=k;close();toast(`${c.nm}を植えました（−${f1(k)}万円）${!c.gm&&f&&f[0]===p.last?'。連作障害で収量ダウン':''}`)}
  else if(a==='clear'){const p=S.plots[i];p.last=FAM[p.c]?FAM[p.c][0]:null;p.c=null;p.a=0;p.d=1;close()}
  else if(a==='house'){const need=HOUSE-Math.min(HOUSE*.75,hattenLeft());if(S.cash<need)return toast(`資金が足りません（${f1(need)}万円必要）`);const[pay,sb]=payElig(HOUSE);S.cash-=pay;S.inv+=pay;S.plots[i].h=1;close();toast(`ハウスが完成しました${sb?`（補助${f1(sb)}万円）`:''}`)}
- else if(a==='ch'){const k=b.dataset.k,c=CH.find(x=>x.k===k);if(c&&c.lock&&c.lock())return toast(c.k!=='net'&&!S.truck?`${c.nm}には軽トラが必要です`:`${c.nm}はまだ解禁されていません`);S.ch[k]=!S.ch[k]}
+ else if(a==='ch'){const k=b.dataset.k,c=CH.find(x=>x.k===k);if(c&&c.lock&&c.lock())return toast(c.k!=='net'&&!S.truck?`${c.nm}には軽トラが必要です`:`${c.nm}はまだ解禁されていません`);S.ch[k]=!((k==='ja'||k==='kako')?S.ch[k]!==false:!!S.ch[k])}
  else if(a==='sns')S.sns=!S.sns;
  else if(a==='part+')S.parts=Math.min(6,S.parts+1);
  else if(a==='part-')S.parts=Math.max(0,S.parts-1);
